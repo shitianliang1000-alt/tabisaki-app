@@ -5,7 +5,7 @@ import { providerStatus, transitHandler, TransitError } from "./transit.js";
 import { assetsLoader, BUS_ASSET_DIR } from "./bus.js";
 import { privateKbHandler } from "./private-kb.js";
 import { DATA_API_PREFIX, DATA_ASSET_DIR, serveDataApi } from "./data-api.js";
-import { askOwnModel, ownModelConfigured, ownModelFallbackAllowed } from "./own-model.js";
+import { askOwnModel, ownModelConfigured, ownModelFallbackAllowed, pickSource } from "./own-model.js";
 import { cacheApiStore, cacheKey, createCache, memoryStore } from "../packages/core/src/cache.js";
 import { dailyLimit, jstDay, rateKey, secondsToJstMidnight } from "./relay-guard.js";
 
