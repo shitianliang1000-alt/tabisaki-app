@@ -68,8 +68,9 @@
   "assets": {
     "directory": "./.site",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/index.html", "/app", "/app/",
-                         "/__admin/*", "/__private", "/__private/*", "/admin", "/admin/*", "/private", "/private/*"],
+    "run_worker_first": ["/", "/index.html", "/app", "/app/", "/__site/*",
+                         "/__admin/*", "/admin", "/admin/*", "/private", "/private/*",
+                         "/__bus/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   },
