@@ -27,14 +27,13 @@
   // 組み立てます（下の build。Workers Builds の `wrangler versions upload`
   // でも、手元の `wrangler deploy` でも先に走ります）。
   //
-  //   .site/            … サイト（tools/build_site.sh と同じもの）
+  //   .site/            … 紹介ページ（tools/build_site.sh を WEBAPP=0 で）
   //   .site/__admin/    … 管理画面（admin/）。**直には配りません。**
-  //   .site/__site/     … トップのひな形（php/inc/landing.html と同じもの）
-  //   .site/assets/     … トップの CSS・JS（php/assets/ と同じもの）
-  //   .site/data/       … トップが読むエリアのデータ（tools/build_php_data.mjs）
+  //   .site/__private/  … 管理画面が読む js/・kb/・packages/core/src/。**直には配りません。**
+  //   .site/assets/     … 紹介ページの CSS・JS・動画（php/assets/ と同じもの）
   //
-  // トップ（/）とチャットの画面（/app・/index.html）は、開いたときに Worker が
-  // 作ります（server/landing.js。PHP 版の index.php・app.php と同じ中身）。
+  // トップ（/）は tour.html です。2026-11-24 にブラウザで使う Web 版をやめたので、
+  // /app・/index.html・/landing は Worker がトップへ移します（server/worker.js）。
   //
   // admin/ には認証が無いので、/__admin/ と /admin・/private/ は必ず
   // Worker を先に通します（run_worker_first）。Worker は合言葉
@@ -59,7 +58,7 @@
   //   { "pattern": "example.jp", "custom_domain": true },
   //   { "pattern": "www.example.jp", "custom_domain": true }
   // ],
-  // あわせて server/landing.js・php/inc/site.php の SITE_ORIGIN と
+  // あわせて server/admin.js の SITE_ORIGIN と
   // tools/build_area_pages.mjs の DEFAULT_BASE を同じアドレスにします
   // （tests/canonical.test.js が揃っているかを見ます）。
 
@@ -70,7 +69,8 @@
     "directory": "./.site",
     "binding": "ASSETS",
     "run_worker_first": ["/", "/index.html", "/app", "/app/", "/__site/*",
-                         "/__admin/*", "/admin", "/admin/*", "/private", "/private/*"],
+                         "/__admin/*", "/admin", "/admin/*", "/private", "/private/*",
+                         "/__bus/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   },
@@ -115,6 +115,12 @@
   // 上の migrations の行の末尾 ] のあとに「,」を足し、次の3行の // を外します。
   "kv_namespaces": [
     { "binding": "PRIVATE_KB", "id": "d3f7f2d6eb474d5598d4bbc44e87582e" }
+    // --- データ配信 API の入れ物（任意。docs/data-api.md） -----------------
+    // 無くても動きます（デプロイに同梱した .site/__data/ を配ります）。デプロイせずに
+    // データを差し替えたいとき・API の鍵を使いたいときだけ、ダッシュボードで
+    // tabisaki-data を作り、出てきた ID を入れて次の行の // を外します
+    // （上の行の末尾に「,」を足します）。**非商用データの PRIVATE_KB とは別の入れ物にします。**
+    // { "binding": "DATA_KB", "id": "<tabisaki-data の ID>" }
   ]
 
   // --- 使われかたの件数（Workers Analytics Engine） ---------------------

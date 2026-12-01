@@ -18,6 +18,7 @@ Thumbs.db
 /tmp/
 /dist/
 /.site/
+/.data-api/
 /bench-out/
 
 # ウィキペディアから落とした素データ。**収録そのものではありません。**
@@ -60,3 +61,7 @@ Thumbs.db
 
 # 学習の結果（training/。重み・GGUF は大きいので Hugging Face Hub に置く）
 /runs/
+/data/gtfs-bus/
+
+# wrangler dev が作る手元の状態
+/.wrangler/
