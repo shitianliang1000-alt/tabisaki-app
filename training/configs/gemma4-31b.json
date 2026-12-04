@@ -1,0 +1,7 @@
+{
+  "_": "密な 31B。QLoRA（4bit）で A100 40GB。重みを配るときの大きさ（Q4_K_M で約 20GB）に注意",
+  "model": "31b",
+  "lora": {"r": 32, "alpha": 32, "dropout": 0.0},
+  "train": {"lr": 1e-4, "batch": 1, "grad_accum": 16, "epochs": 1, "max_len": 2048, "load_4bit": true, "seed": 3407},
+  "export_args": ""
+}

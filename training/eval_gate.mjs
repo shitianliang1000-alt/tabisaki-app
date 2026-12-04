@@ -15,7 +15,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const METRICS = ["fact.prefecture", "fact.grounded", "unknown.refused", "list.known"];
+export const METRICS = ["fact.prefecture", "fact.grounded", "unknown.refused", "list.known",
+  "feature.match", "feature.category", "feature.grounded", "feature.indoor"];
 
 /** 合否と、その理由の表。 */
 export function gate(after, { baseline, before = null } = {}) {
