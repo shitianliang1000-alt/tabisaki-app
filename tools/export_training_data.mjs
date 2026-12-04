@@ -11,6 +11,7 @@
 //   node tools/export_training_data.mjs --noncommercial # 上の4つをまとめて入れる（重みを非商用で出す前提）
 //   node tools/export_training_data.mjs --verify=any    # 裏取りの済んでいないものも入れる
 //   node tools/export_training_data.mjs --no-datasets   # training/datasets/ の知恵・ReAct・未知の要望を入れない
+//   node tools/export_training_data.mjs --no-features   # 観光地の特徴の指示（tools/spot_features.mjs）を入れない
 //
 // training/datasets/（tools/build_datasets.mjs が作る。Issue #433）があれば、旅の知恵（tabisaki_wisdom）・
 // 道具を使う考えの流れ（tabisaki_react）・未知の要望への対応（tabisaki_meta）と、収録から作った指示
@@ -184,7 +185,7 @@ export function unit(key) {
 
 export function isEval(key, rate = 0.05) { return unit(`split:${key}`) < rate; }
 
-function metaOf(task, spots, extra = {}) {
+export function metaOf(task, spots, extra = {}) {
   return {
     task,
     spotIds: spots.map((s) => s.id),
@@ -205,10 +206,8 @@ const FAKE_SUFFIX = ["天空神社", "七色滝", "月見ヶ原高原", "星降�
 
 // --- 本体 ----------------------------------------------------------------------
 
-export async function buildDataset({
-  kb = loadKb(), groups = DEFAULT_GROUPS, verify = "verified", withText = false, plans = true,
-  planRequests = [], core = null, evalRate = 0.05,
-} = {}) {
+/** ライセンスの区分と裏取りの段で、学習に入れてよいスポットを選びます（_lic・_verify を付けて返します）。 */
+export function selectSpots(kb, groups = DEFAULT_GROUPS, verify = "verified") {
   const accept = VERIFY_ACCEPT[verify] ?? VERIFY_ACCEPT.verified;
   const allowed = new Set(groups);
   const excluded = {};
@@ -223,6 +222,27 @@ export async function buildDataset({
     kept.push(spot);
     byId.set(s.id, spot);
   }
+  return { kept, byId, excluded };
+}
+
+/** コマンドの引数（--with-* / --noncommercial）から、入れる区分を決めます。 */
+export function groupsFromArgs(args) {
+  const has = (name) => args.includes(`--${name}`);
+  const groups = [...DEFAULT_GROUPS];
+  if (has("with-cc-by-sa")) groups.push("cc-by-sa");
+  if (has("with-odbl")) groups.push("odbl");
+  if (has("with-kokudo")) groups.push("kokudo-noncommercial");
+  if (has("with-yahoo")) groups.push("yahoo-unclear");
+  if (has("noncommercial")) groups.push(...NONCOMMERCIAL_EXTRA.filter((g) => !groups.includes(g)));
+  return groups;
+}
+
+export async function buildDataset({
+  kb = loadKb(), groups = DEFAULT_GROUPS, verify = "verified", withText = false, plans = true,
+  planRequests = [], core = null, evalRate = 0.05, features = false,
+} = {}) {
+  const allowed = new Set(groups);
+  const { kept, byId, excluded } = selectSpots(kb, groups, verify);
   // Wikipedia 由来の説明文は、CC BY-SA を入れるときだけ使います。
   const textOk = withText && allowed.has("cc-by-sa");
 
@@ -286,19 +306,29 @@ export async function buildDataset({
     }
   }
 
+  // 5) 観光地の特徴（tools/spot_features.mjs）。分け方は同じ isEval なので、評価用の場所は評価用にだけ入ります。
+  let featureCounts = null;
+  if (features) {
+    const { featureRows } = await import("./spot_features.mjs");
+    const fr = featureRows(kept, kb.regions, { isEval: (k) => isEval(k, evalRate), unit, metaOf });
+    train.push(...fr.train);
+    evalSet.push(...fr.eval);
+    featureCounts = fr.counts;
+  }
+
   return {
     train, eval: evalSet,
     manifest: {
       version: EXPORT_VERSION,
       kbHash: kb.kbHash,
-      options: { groups, verify, withText: textOk, plans: Boolean(plans && core), evalRate },
+      options: { groups, verify, withText: textOk, plans: Boolean(plans && core), evalRate, features: Boolean(features) },
       weightsLicense: weightsLicenseFloor(groups),
       counts: {
         spotsInKb: kb.spots.length, spotsUsed: kept.length, train: train.length, eval: evalSet.length,
         byTask: countBy([...train, ...evalSet], (r) => r.meta.task),
         byLicense: countBy(kept, (s) => s._lic.license),
         byVerify: countBy(kept, (s) => s._verify),
-        unknownPlace: fakes, plansSkipped: planSkipped,
+        unknownPlace: fakes, plansSkipped: planSkipped, features: featureCounts,
       },
       excluded,
       note: "manifest の excluded は、ライセンス・裏取りで外した件数です。docs/own-model.md を見てください。",
@@ -350,12 +380,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const opt = (name) => args.find((a) => a.startsWith(`--${name}=`))?.split("=").slice(1).join("=");
   const has = (name) => args.includes(`--${name}`);
   const out = path.resolve(opt("out") ?? path.join(ROOT, ".tabisaki", "training"));
-  const groups = [...DEFAULT_GROUPS];
-  if (has("with-cc-by-sa")) groups.push("cc-by-sa");
-  if (has("with-odbl")) groups.push("odbl");
-  if (has("with-kokudo")) groups.push("kokudo-noncommercial");
-  if (has("with-yahoo")) groups.push("yahoo-unclear");
-  if (has("noncommercial")) groups.push(...NONCOMMERCIAL_EXTRA.filter((g) => !groups.includes(g)));
+  const groups = groupsFromArgs(args);
   const datasets = has("no-datasets") ? null : loadDatasets();
   let core = null;
   let planRequests = [];
@@ -365,7 +390,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     core = await createCore();
     planRequests = [...bench.loadFixedRequests(), ...bench.randomRequests(Number(opt("seed") ?? 7001), Number(opt("plans") ?? 120))];
   }
-  const ds = await buildDataset({ groups, verify: opt("verify") ?? "verified", withText: groups.includes("cc-by-sa"), core, planRequests });
+  const ds = await buildDataset({ groups, verify: opt("verify") ?? "verified", withText: groups.includes("cc-by-sa"), core, planRequests, features: !has("no-features") });
   if (datasets) addDatasets(ds, datasets);
   mkdirSync(out, { recursive: true });
   writeFileSync(path.join(out, "train.jsonl"), toJsonl(ds.train));
