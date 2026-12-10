@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>旅さき 行程プランナー（試作）</title>
+<!--
+  旅さき 行程プランナー（試作）
+  - この1ファイルだけで動きます。外部のライブラリ・フォント・API は使いません。
+  - データはこの端末のブラウザ（localStorage）にだけ保存します。通信はしません。
+  - 移動時間は「手入力」か「緯度経度の直線距離からの目安」です。実際の道路や時刻表は見ていません。
+-->
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --ink: #1f2328; --sub: #5d6670; --line: #dcd8cf;
+    --accent: #0b6e6e; --accent-ink: #ffffff; --warn: #9a4d00; --warn-bg: #fff3e0;
+    --est: #4a5bb5; --est-bg: #eef0fb; --man: #1d6b2f; --man-bg: #e8f5ea; --none-bg: #f1f1f1;
+    --danger: #b3261e; --radius: 14px; --tap: 48px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15181c; --card: #1f2329; --ink: #e8eaed; --sub: #a3abb5; --line: #353b44;
+      --accent: #3fb6b0; --accent-ink: #0b1515; --warn: #ffb870; --warn-bg: #3a2a17;
+      --est: #a9b5ff; --est-bg: #252a45; --man: #8fd99f; --man-bg: #1b3121; --none-bg: #2a2e34;
+      --danger: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(96px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 12px 16px; }
+  h1 { font-size: 1.25rem; margin: 8px 0 4px; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .proto { display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 99px; background: var(--warn-bg); color: var(--warn); vertical-align: middle; margin-left: 6px; }
+  .lead { color: var(--sub); margin: 0 0 12px; font-size: .92rem; }
+  section.box { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin: 12px 0; }
+  .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--sub); }
+  input, select, textarea {
+    font: inherit; font-size: 16px; /* iOS で拡大されないよう 16px 以上 */
+    color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    min-height: var(--tap); padding: 8px 10px; width: 100%;
+  }
+  textarea { min-height: 96px; resize: vertical; }
+  input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  button, .btn {
+    font: inherit; font-size: 15px; min-height: var(--tap); min-width: var(--tap); padding: 8px 14px;
+    border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    text-decoration: none; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  }
+  button:active, .btn:active { transform: scale(.97); }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .danger { color: var(--danger); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .spacer { flex: 1; }
+  .muted { color: var(--sub); font-size: .85rem; }
+  .small { font-size: .82rem; }
+
+  /* 上の要約 */
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .stat { background: var(--bg); border-radius: 10px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 1.15rem; }
+  .stat span { font-size: .78rem; color: var(--sub); }
+
+  /* 行程 */
+  #list { list-style: none; margin: 0; padding: 0; }
+  .spot { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; display: grid; grid-template-columns: var(--tap) 1fr; gap: 8px; align-items: start; }
+  .spot.lifted { box-shadow: 0 10px 30px rgba(0,0,0,.25); border-color: var(--accent); position: relative; z-index: 2; }
+  .handle { width: var(--tap); height: var(--tap); border-radius: 10px; border: 1px dashed var(--line); background: var(--bg); color: var(--sub); font-size: 20px; touch-action: none; cursor: grab; display: flex; align-items: center; justify-content: center; }
+  .handle:active { cursor: grabbing; }
+  .num { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: .9rem; margin-right: 6px; }
+  .sname { font-weight: 700; font-size: 1.05rem; word-break: break-word; }
+  .times { font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .times b { font-size: 1.05rem; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+  .badge { font-size: .78rem; padding: 2px 8px; border-radius: 99px; background: var(--none-bg); color: var(--sub); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .badge.est { background: var(--est-bg); color: var(--est); }
+  .badge.man { background: var(--man-bg); color: var(--man); }
+  .note { white-space: pre-wrap; color: var(--sub); font-size: .88rem; margin: 2px 0 4px; word-break: break-word; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .actions button, .actions .btn { min-width: var(--tap); padding: 6px 12px; font-size: 14px; }
+
+  .leg { margin: 0 0 0 22px; padding: 8px 0 8px 22px; border-left: 3px dotted var(--line); }
+  .leg .row { gap: 6px; }
+  .leg select { width: auto; min-width: 128px; }
+  .leg input { width: 104px; text-align: right; }
+  .dragging .leg { display: none; }
+  .dragging .spot { margin-bottom: 8px; }
+  .empty { text-align: center; color: var(--sub); padding: 24px 8px; }
+
+  /* 下の操作バー */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-top: 1px solid var(--line); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
+  .bar .row { max-width: 980px; margin: 0 auto; flex-wrap: nowrap; overflow-x: auto; }
+  .bar button { flex: 0 0 auto; }
+
+  /* 編集シート */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; display: none; align-items: flex-end; justify-content: center; }
+  .sheet-bg.open { display: flex; }
+  .sheet { background: var(--card); width: min(720px, 100%); max-height: 92vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+  @media (min-width: 760px) { .sheet-bg { align-items: center; } .sheet { border-radius: 18px; } }
+  .stepper { display: flex; gap: 6px; align-items: center; }
+  .stepper input { text-align: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chips button { min-height: 40px; padding: 4px 12px; font-size: 14px; }
+  .err { color: var(--danger); font-size: .85rem; min-height: 1.2em; }
+
+  /* お知らせ */
+  #toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 30; background: #222; color: #fff; border-radius: 12px; padding: 8px 8px 8px 14px; display: none; align-items: center; gap: 10px; max-width: calc(100% - 24px); box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+  #toast.show { display: flex; }
+  #toast button { background: transparent; color: #8ee6e0; border-color: #555; min-height: 40px; }
+
+  details.limits summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; font-weight: 600; }
+  details.limits ul { margin: 6px 0 0; padding-left: 1.2em; }
+  details.limits li { margin: 4px 0; }
+  .ok { color: var(--man); }
+  .links a { margin: 4px 6px 4px 0; }
+  code { font-size: .85em; background: var(--bg); padding: 1px 5px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>旅さき 行程プランナー <span class="proto">試作</span></h1>
+  <p class="lead">行きたい場所を並べると、出発時刻から到着・出発の時刻を順に計算します。データはこの端末の中（ブラウザの保存領域）だけに残ります。</p>
+
+  <section class="box" aria-labelledby="h-plan">
+    <h2 id="h-plan">プラン</h2>
+    <div class="row" style="margin-bottom:10px">
+      <label class="f" style="flex:1 1 220px">保存中のプラン
+        <select id="planSelect" aria-label="プランを選ぶ"></select>
+      </label>
+      <button id="btnNewPlan" type="button">＋ 新しいプラン</button>
+      <button id="btnDupPlan" type="button">複製</button>
+      <button id="btnDelPlan" type="button" class="danger">プランを削除</button>
+    </div>
+    <div class="grid">
+      <label class="f">プラン名<input id="pTitle" type="text" maxlength="100" placeholder="例：京都 日帰り"></label>
+      <label class="f">日付<input id="pDate" type="date"></label>
+      <label class="f">出発時刻<input id="pStart" type="time" step="300"></label>
+      <label class="f">ふだんの移動手段
+        <select id="pMode"></select>
+      </label>
+    </div>
+    <p class="muted" id="saveState" aria-live="polite" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="box" aria-labelledby="h-sum">
+    <h2 id="h-sum">まとめ</h2>
+    <div class="summary" id="summary"></div>
+    <p class="muted small" id="sumNote" style="margin:8px 0 0"></p>
+  </section>
+
+  <section aria-labelledby="h-list">
+    <div class="row" style="margin:16px 0 8px">
+      <h2 id="h-list" style="margin:0">行程</h2>
+      <span class="spacer"></span>
+      <span class="muted small">☰ を押したまま動かすと順番を入れ替えられます</span>
+    </div>
+    <ol id="list" aria-describedby="h-list"></ol>
+  </section>
+
+  <section class="box" aria-labelledby="h-opt">
+    <h2 id="h-opt">順番の簡易最適化</h2>
+    <p class="muted small" style="margin-top:0">緯度経度の<strong>直線距離の合計</strong>が短くなる順番を探します（最初のスポットは出発地として固定）。営業時間・渋滞・乗り換え・坂道は考えません。</p>
+    <div class="row">
+      <label class="row" style="gap:8px;min-height:var(--tap)"><input id="optFixEnd" type="checkbox" style="width:24px;min-height:24px"> 最後のスポットも固定する（例：帰りの駅）</label>
+      <span class="spacer"></span>
+      <button id="btnOptimize" type="button" class="primary">順番を最適化</button>
+    </div>
+    <p class="muted small" id="optResult" aria-live="polite" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="box" aria-labelledby="h-map">
+    <h2 id="h-map">Googleマップで経路を開く</h2>
+    <div class="row" style="margin-bottom:8px">
+      <label class="f" style="flex:0 1 260px">1つのリンクに入れる経由地の数
+        <select id="wpLimit">
+          <option value="3">3か所まで（携帯・タブレットのブラウザ）</option>
+          <option value="9">9か所まで（パソコン・アプリ）</option>
+        </select>
+      </label>
+    </div>
+    <div class="links" id="mapLinks"></div>
+    <p class="muted small" id="mapNote" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="box" aria-labelledby="h-data">
+    <h2 id="h-data">書き出し・読み込み（JSON）</h2>
+    <div class="row">
+      <button id="btnExportOne" type="button">このプランを書き出す</button>
+      <button id="btnExportAll" type="button">すべてのプランを書き出す</button>
+      <label class="btn" for="fileImport">JSONファイルを読み込む</label>
+      <input id="fileImport" type="file" accept="application/json,.json" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+    </div>
+    <label class="f" style="margin-top:10px">JSON（書き出した中身がここに出ます。ほかで書き出した JSON を貼り付けて読み込むこともできます）
+      <textarea id="jsonBox" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder='{"app":"tabisaki-itinerary", ...}'></textarea>
+    </label>
+    <div class="row" style="margin-top:8px">
+      <button id="btnCopyJson" type="button">コピー</button>
+      <button id="btnImportText" type="button">貼り付けた JSON を読み込む</button>
+      <span class="spacer"></span>
+      <button id="btnSample" type="button">見本のプランを追加</button>
+    </div>
+    <p class="muted small" id="dataMsg" aria-live="polite" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="box">
+    <details class="limits" open>
+      <summary>この試作でできること・まだできないこと</summary>
+      <p class="small" style="margin:6px 0 0"><strong class="ok">できること</strong></p>
+      <ul class="small">
+        <li>スポットの追加・編集・削除（削除は直後なら「元に戻す」）</li>
+        <li>滞在時間と、区間ごとの移動時間の入力。出発時刻から到着・出発時刻を自動で計算（日付をまたぐと「+1日」と表示）</li>
+        <li>営業時間を入れた場所は、早く着いたら開くまで待つ時間を足し、閉まる時刻を過ぎると注意を出す</li>
+        <li>☰ のドラッグ（指・マウス）と ↑↓ ボタンで順番の入れ替え</li>
+        <li>直線距離にもとづく順番の簡易最適化（動かすスポットが8か所以下は全通りを調べて最短、9か所以上は「近い順＋2-opt」の近似）</li>
+        <li>Googleマップの経路リンク（全体・区間ごと）の作成。開くだけで、Googleには何も送りません（リンクを開いたときに Googleマップ側へ地点が渡ります）</li>
+        <li>この端末への自動保存（localStorage）、複数プランの切り替え、JSON の書き出し・読み込み</li>
+      </ul>
+      <p class="small" style="margin:6px 0 0"><strong style="color:var(--warn)">まだできないこと・注意</strong></p>
+      <ul class="small">
+        <li><strong>移動時間は本物の経路検索ではありません。</strong>空欄の区間は、緯度経度の直線距離に回り道の係数と手段ごとの速さを掛けた<strong>粗い目安</strong>です（「推定」と表示）。正確な時間は手で入れてください。緯度経度が無い区間は 0 分として計算し「未設定」と表示します。</li>
+        <li>電車・バスの時刻表、乗り換え、渋滞、休業日は見ていません。</li>
+        <li>最適化は直線距離だけで判断し、営業時間・区間ごとの手入力の移動時間は考えません。</li>
+        <li>地図の表示、場所の名前や住所から緯度経度を調べる機能はありません（緯度経度を直接入れるか、GoogleマップのURLを貼ると読み取ります）。</li>
+        <li>1プラン＝1日です。宿泊をはさむ複数日の行程はまだ分けられません。</li>
+        <li>現在地は使いません。端末どうしの同期・共有リンクもありません（JSON を手で渡してください）。ブラウザのデータを消すとプランも消えます。</li>
+        <li>旅さき本体の AI による行き先の提案とは、まだつながっていません。</li>
+        <li>全体の経路リンクは、プラン全体の「ふだんの移動手段」で作ります（区間ごとの手段の違いは区間ごとのリンクにだけ反映）。公共交通機関は経由地つきの経路が出ないことが多いので、区間ごとのリンクだけにしています。</li>
+        <li>予算・予約・天気・印刷用の表示はありません。</li>
+      </ul>
+    </details>
+  </section>
+</div>
+
+<div class="bar" role="toolbar" aria-label="よく使う操作">
+  <div class="row">
+    <button id="btnAdd" type="button" class="primary">＋ スポットを追加</button>
+    <button id="btnOptimize2" type="button">順番を最適化</button>
+    <button id="btnMap2" type="button">Googleマップで開く</button>
+    <button id="btnUndo" type="button" disabled>元に戻す</button>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sheetBg" aria-hidden="true">
+  <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" novalidate>
+    <h2 id="sheetTitle">スポットを追加</h2>
+    <div class="grid" style="grid-template-columns:1fr">
+      <label class="f">名前（必須）<input id="sName" type="text" maxlength="100" required placeholder="例：清水寺"></label>
+      <label class="f">緯度, 経度（任意。GoogleマップのURLを貼っても読み取ります）
+        <input id="sCoord" type="text" inputmode="text" autocapitalize="off" autocomplete="off" placeholder="例：34.9949, 135.7850">
+      </label>
+      <div class="err" id="coordErr"></div>
+      <div>
+        <div class="f" style="margin-bottom:4px">滞在時間（分）</div>
+        <div class="stepper">
+          <button type="button" data-step="-15" aria-label="15分減らす">−15</button>
+          <input id="sStay" type="number" inputmode="numeric" min="0" max="1440" step="5" aria-label="滞在時間（分）">
+          <button type="button" data-step="15" aria-label="15分増やす">＋15</button>
+        </div>
+        <div class="chips">
+          <button type="button" data-stay="0">0分</button>
+          <button type="button" data-stay="30">30分</button>
+          <button type="button" data-stay="60">1時間</button>
+          <button type="button" data-stay="90">1時間半</button>
+          <button type="button" data-stay="120">2時間</button>
+          <button type="button" data-stay="180">3時間</button>
+        </div>
+      </div>
+      <div class="grid">
+        <label class="f">開く時刻（任意）<input id="sOpen" type="time" step="300"></label>
+        <label class="f">閉まる時刻（任意）<input id="sClose" type="time" step="300"></label>
+      </div>
+      <label class="f">メモ（任意）<textarea id="sNote" maxlength="1000" placeholder="予約番号・見たいもの など"></textarea></label>
+      <div class="err" id="sheetErr"></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" id="btnSheetCancel">やめる</button>
+      <span class="spacer"></span>
+      <button type="submit" class="primary" id="btnSheetSave">保存</button>
+    </div>
+  </form>
+</div>
+
+<div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">元に戻す</button></div>
+
+<script>
+"use strict";
+(() => {
+  const STORE_KEY = "tabisaki.itinerary.v1";
+  const FORMAT = "tabisaki-itinerary";
+  const MODES = {
+    walking:   { label: "徒歩",     icon: "🚶", speed: 4.5, detour: 1.3, overhead: 0 },
+    bicycling: { label: "自転車",   icon: "🚲", speed: 12,  detour: 1.3, overhead: 0 },
+    driving:   { label: "車",       icon: "🚗", speed: 30,  detour: 1.4, overhead: 5 },
+    transit:   { label: "公共交通", icon: "🚃", speed: 25,  detour: 1.4, overhead: 10 },
+  };
+  const MAX_SPOTS = 200;
+
+  // ---------- 小さな道具 ----------
+  const $ = (id) => document.getElementById(id);
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const clampInt = (v, lo, hi, dflt) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt; };
+  const isHHMM = (s) => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+  const toMin = (s) => isHHMM(s) ? Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5)) : null;
+  const pad = (n) => String(n).padStart(2, "0");
+  function fmt(m) {
+    const day = Math.floor(m / 1440), r = ((m % 1440) + 1440) % 1440;
+    return `${pad(Math.floor(r / 60))}:${pad(r % 60)}` + (day > 0 ? ` (+${day}日)` : "");
+  }
+  function dur(m) {
+    if (m < 60) return `${m}分`;
+    return `${Math.floor(m / 60)}時間` + (m % 60 ? `${m % 60}分` : "");
+  }
+  function el(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === "class") e.className = v;
+      else if (k === "text") e.textContent = v;
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? "" : v);
+    }
+    for (const k of kids) if (k != null) e.append(k);
+    return e;
+  }
+  function haversineKm(a, b) {
+    const R = 6371, rad = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+    const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+  }
+  const hasCoord = (s) => Number.isFinite(s.lat) && Number.isFinite(s.lng);
+
+  // 「35.0, 135.7」や Google マップの URL（…/@35.0,135.7,15z や ?q=35.0,135.7）から緯度経度を読む
+  function parseCoord(text) {
+    const t = String(text || "").trim();
+    if (!t) return { empty: true };
+    let m = t.match(/@(-?\d{1,3}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/)
+         || t.match(/!3d(-?\d{1,3}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/)
+         || t.match(/[?&](?:q|query|ll|destination|center)=(-?\d{1,3}(?:\.\d+)?)(?:,|%2C)\s*(-?\d{1,3}(?:\.\d+)?)/i)
+         || t.match(/^\(?\s*(-?\d{1,3}(?:\.\d+)?)\s*[,，、\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*\)?$/);
+    if (!m) return { error: "緯度, 経度 の形（例：34.9949, 135.7850）か、座標の入った Googleマップの URL を入れてください。" };
+    const lat = Number(m[1]), lng = Number(m[2]);
+    if (!(lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)) return { error: "緯度は -90〜90、経度は -180〜180 の範囲です。" };
+    return { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
+  }
+
+  // ---------- データ ----------
+  function newPlan(title) {
+    return { id: uid(), title: title || "新しいプラン", date: "", start: "09:00", mode: "walking", spots: [], legs: {}, updated: Date.now() };
+  }
+  function sanitizeSpot(s) {
+    if (!s || typeof s !== "object") return null;
+    const name = typeof s.name === "string" ? s.name.trim().slice(0, 100) : "";
+    if (!name) return null;
+    const lat = Number(s.lat), lng = Number(s.lng);
+    const ok = s.lat !== null && s.lat !== "" && s.lng !== null && s.lng !== "" && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+    return {
+      id: uid(), name,
+      lat: ok ? lat : null, lng: ok ? lng : null,
+      stay: clampInt(s.stay, 0, 1440, 60),
+      open: isHHMM(s.open) ? s.open : "", close: isHHMM(s.close) ? s.close : "",
+      note: typeof s.note === "string" ? s.note.slice(0, 1000) : "",
+    };
+  }
+  // 読み込んだ（信用できない）プランを、決まった形に直す。id は付け直す。
+  // keepIds = true は、この端末に保存したものを読み直すとき（id をそのまま使う）。
+  function sanitizePlan(p, keepIds) {
+    if (!p || typeof p !== "object" || !Array.isArray(p.spots)) return null;
+    const plan = newPlan(typeof p.title === "string" && p.title.trim() ? p.title.trim().slice(0, 100) : "読み込んだプラン");
+    plan.date = typeof p.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.date) ? p.date : "";
+    plan.start = isHHMM(p.start) ? p.start : "09:00";
+    plan.mode = MODES[p.mode] ? p.mode : "walking";
+    if (keepIds && typeof p.title === "string") plan.title = p.title.slice(0, 100);
+    if (keepIds && typeof p.id === "string" && /^[\w-]{1,40}$/.test(p.id)) plan.id = p.id;
+    const idMap = {}, seen = new Set();
+    let skipped = 0;
+    for (const raw of p.spots.slice(0, MAX_SPOTS)) {
+      const s = sanitizeSpot(raw);
+      if (!s) { skipped++; continue; }
+      if (keepIds && typeof raw.id === "string" && /^[\w-]{1,40}$/.test(raw.id) && !seen.has(raw.id)) s.id = raw.id;
+      seen.add(s.id);
+      if (raw && typeof raw.id === "string") idMap[raw.id] = s.id;
+      plan.spots.push(s);
+    }
+    skipped += Math.max(0, p.spots.length - MAX_SPOTS);
+    if (p.legs && typeof p.legs === "object") {
+      for (const [k, v] of Object.entries(p.legs)) {
+        const [a, b] = String(k).split(">");
+        if (!idMap[a] || !idMap[b] || !v || typeof v !== "object") continue;
+        const leg = {};
+        if (v.min !== null && v.min !== "" && v.min !== undefined && Number.isFinite(Number(v.min))) leg.min = clampInt(v.min, 0, 1440, 0);
+        if (MODES[v.mode]) leg.mode = v.mode;
+        if (Object.keys(leg).length) plan.legs[idMap[a] + ">" + idMap[b]] = leg;
+      }
+    }
+    return { plan, skipped };
+  }
+
+  let state, storageOk = true, lastSaved = null;
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d && Array.isArray(d.plans) && d.plans.length) {
+          // 自分で保存したものでも、壊れていたときに備えて形を確かめる（id は保つ）
+          const plans = [];
+          for (const p of d.plans) {
+            const r = sanitizePlan(p, true);
+            if (!r) continue;
+            r.plan.updated = Number(p.updated) || Date.now();
+            plans.push(r.plan);
+          }
+          if (plans.length) {
+            const cur = plans.find((p) => p.id === d.currentId) ? d.currentId : plans[0].id;
+            return { version: 1, currentId: cur, plans, wpLimit: d.wpLimit === 9 ? 9 : 3, fixEnd: !!d.fixEnd };
+          }
+        }
+      }
+    } catch (e) { storageOk = false; }
+    const p = newPlan("はじめてのプラン");
+    return { version: 1, currentId: p.id, plans: [p], wpLimit: 3, fixEnd: false };
+  }
+  function save() {
+    plan().updated = Date.now();
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      storageOk = true; lastSaved = new Date();
+    } catch (e) { storageOk = false; }
+    renderSaveState();
+  }
+  const plan = () => state.plans.find((p) => p.id === state.currentId) || state.plans[0];
+
+  // 元に戻す（1つ前の状態に戻すだけ）
+  let undoSnap = null;
+  function snapshot(label) { undoSnap = { json: JSON.stringify(state), label }; $("btnUndo").disabled = false; }
+  function undo() {
+    if (!undoSnap) return;
+    state = JSON.parse(undoSnap.json);
+    const label = undoSnap.label;
+    undoSnap = null; $("btnUndo").disabled = true;
+    save(); renderAll(); toast(`「${label}」を元に戻しました`, false);
+  }
+
+  // ---------- 計算 ----------
+  const legKey = (a, b) => a.id + ">" + b.id;
+  function legInfo(p, a, b) {
+    const stored = p.legs[legKey(a, b)] || {};
+    const mode = stored.mode || p.mode;
+    const km = hasCoord(a) && hasCoord(b) ? haversineKm(a, b) : null;
+    let est = null;
+    if (km != null) {
+      const M = MODES[mode];
+      est = Math.ceil((km * M.detour / M.speed * 60 + (km > 0.05 ? M.overhead : 0)) / 5) * 5;
+    }
+    if (Number.isFinite(stored.min)) return { min: stored.min, source: "manual", km, est, mode, modeOverride: !!stored.mode };
+    if (est != null) return { min: est, source: "estimate", km, est, mode, modeOverride: !!stored.mode };
+    return { min: 0, source: "none", km, est, mode, modeOverride: !!stored.mode };
+  }
+  function schedule(p) {
+    let t = toMin(p.start) ?? 540;
+    const rows = [], legs = [];
+    p.spots.forEach((s, i) => {
+      const arrive = t, warns = [];
+      let wait = 0;
+      const open = toMin(s.open), close = toMin(s.close);
+      const dayOff = Math.floor(arrive / 1440) * 1440;
+      if (open != null && arrive - dayOff < open) wait = open - (arrive - dayOff);
+      const begin = arrive + wait, depart = begin + s.stay;
+      if (close != null) {
+        if (begin - dayOff >= close) warns.push(`着いた時には閉まっています（${s.close} まで）`);
+        else if (depart - dayOff > close) warns.push(`閉まる時刻 ${s.close} を ${depart - dayOff - close}分 過ぎます`);
+      }
+      if (open != null && close != null && close <= open) warns.push("開く時刻と閉まる時刻の順番を確かめてください");
+      rows.push({ arrive, wait, begin, depart, warns });
+      t = depart;
+      if (i < p.spots.length - 1) { const L = legInfo(p, s, p.spots[i + 1]); legs.push(L); t += L.min; }
+    });
+    return { rows, legs, start: toMin(p.start) ?? 540, end: t };
+  }
+
+  // ---------- 最適化（直線距離） ----------
+  function pathLen(order, D) { let s = 0; for (let i = 1; i < order.length; i++) s += D[order[i - 1]][order[i]]; return s; }
+  function optimizeOrder(points, fixEnd) {
+    const n = points.length;
+    const D = points.map((a) => points.map((b) => haversineKm(a, b)));
+    const first = 0, last = n - 1;
+    const movable = [];
+    for (let i = 1; i < n; i++) if (!(fixEnd && i === last)) movable.push(i);
+    let best, method;
+    if (movable.length <= 8) {
+      // 全通り（8! = 40320 通りまで）。直線距離では最短が保証される。
+      method = "全通り（直線距離で最短）";
+      let bestLen = Infinity; best = null;
+      const perm = movable.slice(), used = new Array(perm.length).fill(false), cur = [first];
+      const tail = fixEnd ? [last] : [];
+      (function rec(len) {
+        if (len >= bestLen) return;
+        if (cur.length === movable.length + 1) {
+          const total = tail.length ? len + D[cur[cur.length - 1]][last] : len;
+          if (total < bestLen) { bestLen = total; best = cur.concat(tail); }
+          return;
+        }
+        for (let k = 0; k < perm.length; k++) {
+          if (used[k]) continue;
+          used[k] = true; const prev = cur[cur.length - 1]; cur.push(perm[k]);
+          rec(len + D[prev][perm[k]]);
+          cur.pop(); used[k] = false;
+        }
+      })(0);
+    } else {
+      method = "近い順＋2-opt（近似）";
+      const left = new Set(movable); const order = [first];
+      while (left.size) {
+        const prev = order[order.length - 1]; let pick = null, pd = Infinity;
+        for (const j of left) if (D[prev][j] < pd) { pd = D[prev][j]; pick = j; }
+        order.push(pick); left.delete(pick);
+      }
+      if (fixEnd) order.push(last);
+      const hi = fixEnd ? n - 2 : n - 1;
+      let improved = true, guard = 0;
+      while (improved && guard++ < 1000) {
+        improved = false;
+        for (let i = 1; i < hi; i++) for (let j = i + 1; j <= hi; j++) {
+          const a = order[i - 1], b = order[i], c = order[j], d = j + 1 < n ? order[j + 1] : null;
+          const before = D[a][b] + (d != null ? D[c][d] : 0);
+          const after = D[a][c] + (d != null ? D[b][d] : 0);
+          if (after < before - 1e-9) { order.splice(i, j - i + 1, ...order.slice(i, j + 1).reverse()); improved = true; }
+        }
+      }
+      best = order;
+    }
+    return { order: best, method, before: pathLen([...Array(n).keys()], D), after: pathLen(best, D) };
+  }
+  function runOptimize() {
+    const p = plan(), out = $("optResult");
+    if (p.spots.length < 3) { out.textContent = "スポットが3か所以上あるときに使えます。"; toast("スポットが3か所以上あるときに使えます", false); return; }
+    const missing = p.spots.filter((s) => !hasCoord(s)).map((s) => s.name);
+    if (missing.length) {
+      out.textContent = `緯度経度が無いスポットがあるため最適化できません：${missing.join("、")}`;
+      toast("緯度経度が無いスポットがあります", false); return;
+    }
+    if (state.fixEnd && p.spots.length < 4) { out.textContent = "最後も固定するときは、4か所以上必要です。"; return; }
+    const r = optimizeOrder(p.spots, state.fixEnd);
+    const same = r.order.every((v, i) => v === i);
+    if (same || r.after >= r.before - 1e-6) {
+      out.textContent = `今の順番がすでに最短です（直線距離 ${r.before.toFixed(1)} km、方法：${r.method}）。`;
+      toast("今の順番がすでに最短です", false); return;
+    }
+    snapshot("順番の最適化");
+    p.spots = r.order.map((i) => p.spots[i]);
+    save(); renderAll();
+    out.textContent = `直線距離の合計 ${r.before.toFixed(1)} km → ${r.after.toFixed(1)} km（方法：${r.method}）。手入力した区間の移動時間は、同じ2地点の組み合わせのときだけ引き継がれます。`;
+    toast(`順番を最適化しました（${r.before.toFixed(1)} → ${r.after.toFixed(1)} km）`, true);
+  }
+
+  // ---------- Googleマップのリンク ----------
+  const placeParam = (s) => hasCoord(s) ? `${s.lat},${s.lng}` : s.name;
+  function dirUrl(points, mode) {
+    const u = new URLSearchParams({ api: "1", origin: placeParam(points[0]), destination: placeParam(points[points.length - 1]), travelmode: mode });
+    if (points.length > 2) u.set("waypoints", points.slice(1, -1).map(placeParam).join("|"));
+    return "https://www.google.com/maps/dir/?" + u.toString();
+  }
+  function routeChunks(spots, limit) {
+    const chunks = [], size = limit + 2;
+    for (let i = 0; i < spots.length - 1; i += size - 1) chunks.push({ from: i, to: Math.min(i + size - 1, spots.length - 1) });
+    return chunks;
+  }
+  function searchUrl(s) { return "https://www.google.com/maps/search/?" + new URLSearchParams({ api: "1", query: placeParam(s) }).toString(); }
+
+  // ---------- 表示 ----------
+  function renderSaveState() {
+    const e = $("saveState");
+    if (!storageOk) { e.innerHTML = ""; e.append(el("span", { style: "color:var(--danger)", text: "この端末に保存できませんでした（プライベートブラウズや容量不足の可能性）。JSON を書き出して控えてください。" })); return; }
+    e.textContent = lastSaved ? `この端末に保存しました（${pad(lastSaved.getHours())}:${pad(lastSaved.getMinutes())}:${pad(lastSaved.getSeconds())}）` : "この端末に自動で保存します。";
+  }
+  const planLabel = (x) => `${x.title || "無題のプラン"}${x.date ? "（" + x.date + "）" : ""}・${x.spots.length}か所`;
+  function renderPlanForm() {
+    const p = plan(), sel = $("planSelect");
+    sel.replaceChildren(...state.plans.map((x) => el("option", { value: x.id, selected: x.id === p.id, text: planLabel(x) })));
+    $("pTitle").value = p.title; $("pDate").value = p.date; $("pStart").value = p.start; $("pMode").value = p.mode;
+    $("btnDelPlan").disabled = false;
+    $("optFixEnd").checked = state.fixEnd;
+    $("wpLimit").value = String(state.wpLimit);
+  }
+  function renderSummary(sch) {
+    const p = plan(), legs = sch.legs;
+    const stay = p.spots.reduce((a, s) => a + s.stay, 0);
+    const wait = sch.rows.reduce((a, r) => a + r.wait, 0);
+    const move = legs.reduce((a, l) => a + l.min, 0);
+    const km = legs.reduce((a, l) => a + (l.km || 0), 0);
+    const nEst = legs.filter((l) => l.source === "estimate").length, nNone = legs.filter((l) => l.source === "none").length;
+    const warns = sch.rows.reduce((a, r) => a + r.warns.length, 0);
+    const stat = (v, k) => el("div", { class: "stat" }, el("b", { text: v }), el("span", { text: k }));
+    $("summary").replaceChildren(
+      stat(p.spots.length ? `${fmt(sch.start)} → ${fmt(sch.end)}` : "—", "出発 → 終わり"),
+      stat(p.spots.length ? dur(sch.end - sch.start) : "—", "全体の時間"),
+      stat(`${p.spots.length}か所`, "スポット"),
+      stat(dur(stay), "滞在の合計"),
+      stat(dur(move) + (wait ? ` ＋待ち${dur(wait)}` : ""), "移動の合計"),
+      stat(km ? `${km.toFixed(1)} km` : "—", "直線距離の合計"),
+    );
+    const notes = [];
+    if (nEst) notes.push(`移動時間のうち ${nEst} 区間は直線距離からの推定です。`);
+    if (nNone) notes.push(`${nNone} 区間は緯度経度も手入力も無いため 0 分で計算しています。`);
+    if (warns) notes.push(`営業時間の注意が ${warns} 件あります。`);
+    if (p.spots.length && sch.end >= 1440 * (Math.floor(sch.start / 1440) + 1)) notes.push("終わりが日付をまたぎます。");
+    $("sumNote").textContent = notes.join(" ");
+  }
+  function legRow(p, i, L) {
+    const a = p.spots[i], b = p.spots[i + 1], key = legKey(a, b);
+    const modeSel = el("select", { "aria-label": `${a.name} から ${b.name} への移動手段`, "data-leg": key, class: "legMode" },
+      el("option", { value: "", text: `ふだん（${MODES[p.mode].label}）` }),
+      ...Object.entries(MODES).map(([k, M]) => el("option", { value: k, text: `${M.icon} ${M.label}` })));
+    modeSel.value = L.modeOverride ? L.mode : "";
+    const minInput = el("input", {
+      type: "number", inputmode: "numeric", min: "0", max: "1440", step: "5", class: "legMin", "data-leg": key,
+      "aria-label": `${a.name} から ${b.name} への移動時間（分）。空欄なら推定を使います`,
+      placeholder: L.est != null ? `推定${L.est}` : "分",
+    });
+    if (L.source === "manual") minInput.value = String(L.min);
+    const badge = L.source === "manual" ? el("span", { class: "badge man", text: "手入力" })
+      : L.source === "estimate" ? el("span", { class: "badge est", text: "推定（直線距離から）" })
+      : el("span", { class: "badge", text: "未設定（0分で計算）" });
+    const link = el("a", { class: "btn", href: dirUrl([a, b], L.mode), target: "_blank", rel: "noopener noreferrer", "aria-label": `${a.name} から ${b.name} の経路を Googleマップで開く` }, "経路 ↗");
+    return el("li", { class: "leg", "data-leg": key },
+      el("div", { class: "row" },
+        el("span", { text: `${MODES[L.mode].icon} 移動 ${dur(L.min)}` }),
+        badge,
+        L.km != null ? el("span", { class: "muted small", text: `直線 ${L.km < 1 ? Math.round(L.km * 1000) + " m" : L.km.toFixed(1) + " km"}` }) : null),
+      el("div", { class: "row", style: "margin-top:6px" },
+        modeSel, minInput, el("span", { class: "muted small", text: "分" }), link,
+        L.source === "manual" ? el("button", { type: "button", class: "legClear", "data-leg": key, "aria-label": "手入力をやめて推定に戻す" }, "推定に戻す") : null));
+  }
+  function spotCard(p, i, r) {
+    const s = p.spots[i], n = p.spots.length;
+    const badges = [];
+    if (!hasCoord(s)) badges.push(el("span", { class: "badge", text: "緯度経度なし" }));
+    if (s.open || s.close) badges.push(el("span", { class: "badge", text: `営業 ${s.open || "?"}〜${s.close || "?"}` }));
+    if (r.wait) badges.push(el("span", { class: "badge warn", text: `開くまで ${dur(r.wait)} 待ち` }));
+    for (const w of r.warns) badges.push(el("span", { class: "badge warn", text: "⚠ " + w }));
+    const timeLine = i === 0 && s.stay === 0
+      ? el("div", { class: "times" }, el("b", { text: fmt(r.depart) }), " 出発")
+      : el("div", { class: "times" },
+          el("b", { text: fmt(r.arrive) }), " 着",
+          r.wait ? ` （${fmt(r.begin)} から）` : "",
+          " → ", el("b", { text: fmt(r.depart) }), " 発",
+          el("span", { class: "muted small", text: `　滞在 ${dur(s.stay)}` }));
+    return el("li", { class: "spot", "data-id": s.id },
+      el("div", { class: "handle", role: "button", tabindex: "-1", "aria-label": `${s.name} を押したまま動かして順番を変える`, title: "押したまま上下に動かす" }, "☰"),
+      el("div", null,
+        el("div", null, el("span", { class: "num", text: String(i + 1) }), el("span", { class: "sname", text: s.name })),
+        timeLine,
+        badges.length ? el("div", { class: "badges" }, ...badges) : null,
+        s.note ? el("div", { class: "note", text: s.note }) : null,
+        el("div", { class: "actions" },
+          el("button", { type: "button", "data-act": "up", "data-id": s.id, disabled: i === 0, "aria-label": `${s.name} を1つ上へ` }, "↑"),
+          el("button", { type: "button", "data-act": "down", "data-id": s.id, disabled: i === n - 1, "aria-label": `${s.name} を1つ下へ` }, "↓"),
+          el("button", { type: "button", "data-act": "edit", "data-id": s.id }, "編集"),
+          el("a", { class: "btn", href: searchUrl(s), target: "_blank", rel: "noopener noreferrer", "aria-label": `${s.name} を Googleマップで見る` }, "地図 ↗"),
+          el("button", { type: "button", "data-act": "del", "data-id": s.id, class: "danger" }, "削除"))));
+  }
+  function renderList(sch) {
+    const p = plan(), list = $("list");
+    if (!p.spots.length) {
+      list.replaceChildren(el("li", { class: "empty" }, "まだスポットがありません。下の「＋ スポットを追加」か、「見本のプランを追加」から始めてください。"));
+      return;
+    }
+    const items = [];
+    p.spots.forEach((s, i) => {
+      items.push(spotCard(p, i, sch.rows[i]));
+      if (i < p.spots.length - 1) items.push(legRow(p, i, sch.legs[i]));
+    });
+    list.replaceChildren(...items);
+  }
+  function renderMap() {
+    const p = plan(), box = $("mapLinks"), note = $("mapNote");
+    box.replaceChildren(); note.textContent = "";
+    if (p.spots.length < 2) { box.append(el("span", { class: "muted small", text: "スポットが2か所以上になると経路のリンクを作ります。" })); return; }
+    if (p.mode === "transit") {
+      note.textContent = "ふだんの移動手段が「公共交通」なので、全体のリンクは作らず、各区間の「経路 ↗」から開いてください。";
+      return;
+    }
+    const chunks = routeChunks(p.spots, state.wpLimit);
+    chunks.forEach((c, k) => {
+      const pts = p.spots.slice(c.from, c.to + 1);
+      box.append(el("a", { class: "btn" + (k === 0 ? " primary" : ""), href: dirUrl(pts, p.mode), target: "_blank", rel: "noopener noreferrer", "data-maplink": String(k) },
+        chunks.length > 1 ? `経路 ${k + 1}（${c.from + 1}〜${c.to + 1}）↗` : `全体の経路（${MODES[p.mode].label}）↗`));
+    });
+    const noCoord = p.spots.filter((s) => !hasCoord(s)).length;
+    const parts = [];
+    if (chunks.length > 1) parts.push(`Googleマップの経由地の上限（${state.wpLimit}か所）に合わせて ${chunks.length} 本に分けました。`);
+    if (noCoord) parts.push(`緯度経度の無い ${noCoord} か所は名前で渡すので、Googleマップ側で別の場所と取り違えることがあります。`);
+    parts.push("Googleマップに出る時間は、ここで計算した時間と一致しません。");
+    note.textContent = parts.join(" ");
+  }
+  function renderAll() {
+    const sch = schedule(plan());
+    renderPlanForm(); renderSummary(sch); renderList(sch); renderMap(); renderSaveState();
+  }
+
+  // ---------- お知らせ ----------
+  let toastTimer = null;
+  function toast(msg, withUndo) {
+    $("toastMsg").textContent = msg;
+    $("toastUndo").style.display = withUndo && undoSnap ? "" : "none";
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("toast").classList.remove("show"), withUndo ? 7000 : 3500);
+  }
+  $("toastUndo").addEventListener("click", () => { $("toast").classList.remove("show"); undo(); });
+
+  // ---------- 編集シート ----------
+  let editingId = null, lastFocus = null;
+  function openSheet(id) {
+    editingId = id; lastFocus = document.activeElement;
+    const s = id ? plan().spots.find((x) => x.id === id) : null;
+    $("sheetTitle").textContent = s ? "スポットを編集" : "スポットを追加";
+    $("btnSheetSave").textContent = s ? "保存" : "追加";
+    $("sName").value = s ? s.name : "";
+    $("sCoord").value = s && hasCoord(s) ? `${s.lat}, ${s.lng}` : "";
+    $("sStay").value = String(s ? s.stay : 60);
+    $("sOpen").value = s ? s.open : ""; $("sClose").value = s ? s.close : "";
+    $("sNote").value = s ? s.note : "";
+    $("coordErr").textContent = ""; $("sheetErr").textContent = "";
+    $("sheetBg").classList.add("open"); $("sheetBg").setAttribute("aria-hidden", "false");
+    setTimeout(() => $("sName").focus(), 30);
+  }
+  function closeSheet() {
+    $("sheetBg").classList.remove("open"); $("sheetBg").setAttribute("aria-hidden", "true"); editingId = null;
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  }
+  $("sheet").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("sName").value.trim();
+    if (!name) { $("sheetErr").textContent = "名前を入れてください。"; $("sName").focus(); return; }
+    const c = parseCoord($("sCoord").value);
+    if (c.error) { $("coordErr").textContent = c.error; $("sCoord").focus(); return; }
+    const p = plan();
+    if (!editingId && p.spots.length >= MAX_SPOTS) { $("sheetErr").textContent = `1つのプランに入れられるのは ${MAX_SPOTS} か所までです。`; return; }
+    const data = {
+      name: name.slice(0, 100), lat: c.empty ? null : c.lat, lng: c.empty ? null : c.lng,
+      stay: clampInt($("sStay").value, 0, 1440, 60),
+      open: isHHMM($("sOpen").value) ? $("sOpen").value : "", close: isHHMM($("sClose").value) ? $("sClose").value : "",
+      note: $("sNote").value.slice(0, 1000),
+    };
+    if (editingId) {
+      const s = p.spots.find((x) => x.id === editingId);
+      if (s) Object.assign(s, data);
+      toast(`「${data.name}」を保存しました`, false);
+    } else {
+      p.spots.push({ id: uid(), ...data });
+      toast(`「${data.name}」を追加しました`, false);
+    }
+    closeSheet(); save(); renderAll();
+  });
+  $("sCoord").addEventListener("blur", () => {
+    const c = parseCoord($("sCoord").value);
+    $("coordErr").textContent = c.error || "";
+    if (!c.error && !c.empty) $("sCoord").value = `${c.lat}, ${c.lng}`;
+  });
+  $("btnSheetCancel").addEventListener("click", closeSheet);
+  $("sheetBg").addEventListener("click", (e) => { if (e.target === $("sheetBg")) closeSheet(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("sheetBg").classList.contains("open")) closeSheet(); });
+  $("sheet").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.step) $("sStay").value = String(clampInt(Number($("sStay").value || 0) + Number(b.dataset.step), 0, 1440, 60));
+    if (b.dataset.stay) $("sStay").value = b.dataset.stay;
+  });
+
+  // ---------- 行程の操作 ----------
+  function move(id, delta) {
+    const p = plan(), i = p.spots.findIndex((s) => s.id === id), j = i + delta;
+    if (i < 0 || j < 0 || j >= p.spots.length) return;
+    [p.spots[i], p.spots[j]] = [p.spots[j], p.spots[i]];
+    save(); renderAll();
+    const btn = document.querySelector(`[data-act="${delta < 0 ? "up" : "down"}"][data-id="${id}"]`);
+    (btn && !btn.disabled ? btn : document.querySelector(`[data-act="edit"][data-id="${id}"]`))?.focus();
+  }
+  function removeSpot(id) {
+    const p = plan(), s = p.spots.find((x) => x.id === id); if (!s) return;
+    snapshot(`${s.name} の削除`);
+    p.spots = p.spots.filter((x) => x.id !== id);
+    for (const k of Object.keys(p.legs)) if (k.split(">").includes(id)) delete p.legs[k];
+    save(); renderAll(); toast(`「${s.name}」を削除しました`, true);
+  }
+  $("list").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.classList.contains("legClear")) {
+      const p = plan(), L = p.legs[b.dataset.leg];
+      if (L) { delete L.min; if (!L.mode) delete p.legs[b.dataset.leg]; }
+      save(); renderAll(); return;
+    }
+    const id = b.dataset.id;
+    if (b.dataset.act === "up") move(id, -1);
+    else if (b.dataset.act === "down") move(id, 1);
+    else if (b.dataset.act === "edit") openSheet(id);
+    else if (b.dataset.act === "del") removeSpot(id);
+  });
+  $("list").addEventListener("change", (e) => {
+    const t = e.target, key = t.dataset.leg; if (!key) return;
+    const p = plan(), L = p.legs[key] || {};
+    if (t.classList.contains("legMode")) { if (MODES[t.value]) L.mode = t.value; else delete L.mode; }
+    if (t.classList.contains("legMin")) {
+      if (t.value === "" || !Number.isFinite(Number(t.value))) delete L.min;
+      else L.min = clampInt(t.value, 0, 1440, 0);
+    }
+    if (Object.keys(L).length) p.legs[key] = L; else delete p.legs[key];
+    save(); renderAll();
+  });
+
+  // ドラッグで並べ替え（Pointer Events。指・ペン・マウスのどれでも）
+  let drag = null;
+  $("list").addEventListener("pointerdown", (e) => {
+    const h = e.target.closest(".handle"); if (!h || drag) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    const card = h.closest(".spot");
+    drag = { card, pid: e.pointerId, before: [...$("list").querySelectorAll(".spot")].map((c) => c.dataset.id), handle: h, y: e.clientY, raf: 0 };
+    try { h.setPointerCapture(e.pointerId); } catch (_) {}
+    // 区間の行をたたむと位置がずれるので、つかんだカードが指の下に残るよう画面を送る
+    const top0 = card.getBoundingClientRect().top;
+    $("list").classList.add("dragging"); card.classList.add("lifted");
+    window.scrollBy(0, card.getBoundingClientRect().top - top0);
+  });
+  function dragMove(e) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    e.preventDefault();
+    drag.y = e.clientY;
+    const cards = [...$("list").querySelectorAll(".spot")].filter((c) => c !== drag.card);
+    let target = null;
+    for (const c of cards) { const r = c.getBoundingClientRect(); if (drag.y < r.top + r.height / 2) { target = c; break; } }
+    if (target) { if (drag.card.nextElementSibling !== target) $("list").insertBefore(drag.card, target); }
+    else if ($("list").lastElementChild !== drag.card) $("list").append(drag.card);
+    // 端に近づいたら画面を送る
+    const edge = 70;
+    if (drag.y < edge) window.scrollBy(0, -12); else if (drag.y > innerHeight - edge - 80) window.scrollBy(0, 12);
+  }
+  function dragEnd(e) {
+    if (!drag || (e && e.pointerId !== drag.pid)) return;
+    const after = [...$("list").querySelectorAll(".spot")].map((c) => c.dataset.id);
+    const changed = after.join() !== drag.before.join();
+    $("list").classList.remove("dragging"); drag.card.classList.remove("lifted");
+    drag = null;
+    if (changed) {
+      snapshot("順番の入れ替え");
+      const p = plan(), byId = Object.fromEntries(p.spots.map((s) => [s.id, s]));
+      p.spots = after.map((id) => byId[id]).filter(Boolean);
+      save();
+    }
+    renderAll();
+  }
+  // カードを DOM の中で動かすとポインターの捕捉が外れるので、window で受ける
+  window.addEventListener("pointermove", dragMove, { passive: false });
+  window.addEventListener("pointerup", dragEnd);
+  window.addEventListener("pointercancel", dragEnd);
+  // iOS Safari でドラッグ中に画面ごと動かないように
+  document.addEventListener("touchmove", (e) => { if (drag) e.preventDefault(); }, { passive: false });
+
+  // ---------- プラン ----------
+  $("planSelect").addEventListener("change", (e) => { state.currentId = e.target.value; save(); renderAll(); $("optResult").textContent = ""; });
+  $("btnNewPlan").addEventListener("click", () => { const p = newPlan(); state.plans.push(p); state.currentId = p.id; save(); renderAll(); $("pTitle").focus(); $("pTitle").select(); });
+  $("btnDupPlan").addEventListener("click", () => {
+    const r = sanitizePlan(JSON.parse(JSON.stringify(plan())));
+    r.plan.title = ((plan().title || "無題のプラン") + "（コピー）").slice(0, 100);
+    state.plans.push(r.plan); state.currentId = r.plan.id; save(); renderAll(); toast("プランを複製しました", false);
+  });
+  $("btnDelPlan").addEventListener("click", () => {
+    const p = plan(); snapshot(`プラン「${p.title || "無題のプラン"}」の削除`);
+    state.plans = state.plans.filter((x) => x.id !== p.id);
+    if (!state.plans.length) state.plans.push(newPlan());
+    state.currentId = state.plans[0].id; save(); renderAll(); toast(`プラン「${p.title}」を削除しました`, true);
+  });
+  $("pTitle").addEventListener("input", (e) => {
+    plan().title = e.target.value.slice(0, 100); save();
+    const o = $("planSelect").selectedOptions[0]; if (o) o.textContent = planLabel(plan());
+  });
+  $("pDate").addEventListener("change", (e) => { plan().date = /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) ? e.target.value : ""; save(); renderAll(); });
+  $("pStart").addEventListener("change", (e) => { if (isHHMM(e.target.value)) { plan().start = e.target.value; save(); } renderAll(); });
+  $("pMode").replaceChildren(...Object.entries(MODES).map(([k, M]) => el("option", { value: k, text: `${M.icon} ${M.label}` })));
+  $("pMode").addEventListener("change", (e) => { if (MODES[e.target.value]) { plan().mode = e.target.value; save(); } renderAll(); });
+  $("optFixEnd").addEventListener("change", (e) => { state.fixEnd = e.target.checked; save(); });
+  $("wpLimit").addEventListener("change", (e) => { state.wpLimit = e.target.value === "9" ? 9 : 3; save(); renderMap(); });
+
+  // ---------- 下の操作バー ----------
+  $("btnAdd").addEventListener("click", () => openSheet(null));
+  $("btnOptimize").addEventListener("click", runOptimize);
+  $("btnOptimize2").addEventListener("click", runOptimize);
+  $("btnMap2").addEventListener("click", () => {
+    const a = document.querySelector('#mapLinks a');
+    if (a) window.open(a.href, "_blank", "noopener");
+    else { $("h-map").scrollIntoView({ behavior: "smooth", block: "start" }); toast(plan().spots.length < 2 ? "スポットが2か所以上必要です" : "区間ごとの「経路 ↗」から開いてください", false); }
+  });
+  $("btnUndo").addEventListener("click", undo);
+
+  // ---------- 書き出し・読み込み ----------
+  function exportJson(all) {
+    const plans = all ? state.plans : [plan()];
+    const data = { app: FORMAT, version: 1, exportedAt: new Date().toISOString(), plans: JSON.parse(JSON.stringify(plans)) };
+    const text = JSON.stringify(data, null, 2);
+    $("jsonBox").value = text;
+    const name = all ? "tabisaki-plans" : ("tabisaki-" + (plan().title || "plan").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 40));
+    try {
+      const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+      const a = el("a", { href: url, download: `${name}.json` }); document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      $("dataMsg").textContent = `${plans.length} 件のプランを書き出しました（${name}.json）。ダウンロードされない端末では、上の欄の中身をコピーしてください。`;
+    } catch (e) {
+      $("dataMsg").textContent = "ファイルとして保存できませんでした。上の欄の中身をコピーしてください。";
+    }
+  }
+  function importText(text) {
+    let d;
+    try { d = JSON.parse(text); } catch (e) { $("dataMsg").textContent = "JSON として読めませんでした。中身が途中で切れていないか確かめてください。"; return; }
+    let list = [];
+    if (Array.isArray(d)) list = d;
+    else if (d && Array.isArray(d.plans)) list = d.plans;
+    else if (d && Array.isArray(d.spots)) list = [d];
+    if (d && d.app && d.app !== FORMAT) { $("dataMsg").textContent = `この試作の形式（${FORMAT}）ではありません。`; return; }
+    const added = []; let skipped = 0, bad = 0;
+    for (const p of list.slice(0, 100)) {
+      const r = sanitizePlan(p);
+      if (!r) { bad++; continue; }
+      added.push(r.plan); skipped += r.skipped;
+    }
+    if (!added.length) { $("dataMsg").textContent = "読み込めるプランが見つかりませんでした（spots の配列が必要です）。"; return; }
+    snapshot("JSON の読み込み");
+    state.plans.push(...added); state.currentId = added[0].id;
+    save(); renderAll();
+    const parts = [`${added.length} 件のプランを新しく追加しました（今あるプランはそのまま）。`];
+    if (skipped) parts.push(`名前の無いスポットなど ${skipped} 件は飛ばしました。`);
+    if (bad) parts.push(`形の合わないプラン ${bad} 件は飛ばしました。`);
+    $("dataMsg").textContent = parts.join(" ");
+    toast(`${added.length} 件のプランを読み込みました`, true);
+  }
+  $("btnExportOne").addEventListener("click", () => exportJson(false));
+  $("btnExportAll").addEventListener("click", () => exportJson(true));
+  $("btnImportText").addEventListener("click", () => {
+    const t = $("jsonBox").value.trim();
+    if (!t) { $("dataMsg").textContent = "上の欄に JSON を貼り付けてください。"; return; }
+    importText(t);
+  });
+  $("fileImport").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { $("dataMsg").textContent = "5MB を超えるファイルは読み込みません。"; e.target.value = ""; return; }
+    const r = new FileReader();
+    r.onload = () => { importText(String(r.result)); e.target.value = ""; };
+    r.onerror = () => { $("dataMsg").textContent = "ファイルを読めませんでした。"; e.target.value = ""; };
+    r.readAsText(f);
+  });
+  $("btnCopyJson").addEventListener("click", async () => {
+    const t = $("jsonBox").value;
+    if (!t) { $("dataMsg").textContent = "先に書き出してください。"; return; }
+    try { await navigator.clipboard.writeText(t); $("dataMsg").textContent = "コピーしました。"; }
+    catch (e) { $("jsonBox").focus(); $("jsonBox").select(); $("dataMsg").textContent = "自動でコピーできなかったので、選択しました。コピーしてください。"; }
+  });
+  $("btnSample").addEventListener("click", () => {
+    // 見本。緯度経度はおおよそ、営業時間は見本の値です（実際の時間は各施設で確かめてください）。
+    const r = sanitizePlan({
+      title: "見本：京都 日帰り（順番はわざとバラバラ）", start: "09:00", mode: "transit",
+      spots: [
+        { name: "京都駅", lat: 34.9858, lng: 135.7588, stay: 0, note: "出発地" },
+        { name: "金閣寺", lat: 35.0394, lng: 135.7292, stay: 60, open: "09:00", close: "17:00" },
+        { name: "伏見稲荷大社", lat: 34.9671, lng: 135.7727, stay: 90 },
+        { name: "錦市場", lat: 35.0050, lng: 135.7649, stay: 60, open: "10:00", close: "17:00", note: "お昼はここで" },
+        { name: "清水寺", lat: 34.9949, lng: 135.7850, stay: 75, open: "06:00", close: "18:00" },
+        { name: "八坂神社", lat: 35.0037, lng: 135.7785, stay: 30 },
+      ],
+    });
+    snapshot("見本の追加");
+    state.plans.push(r.plan); state.currentId = r.plan.id; save(); renderAll();
+    $("dataMsg").textContent = "見本のプランを追加しました。緯度経度はおおよそ、営業時間は見本の値です。";
+    $("h-list").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  // ---------- はじめ ----------
+  state = load();
+  try { localStorage.setItem(STORE_KEY + ".probe", "1"); localStorage.removeItem(STORE_KEY + ".probe"); } catch (e) { storageOk = false; }
+  renderAll();
+  // 試験用（画面の外からは使いません）
+  window.__planner = { state: () => state, schedule: () => schedule(plan()), parseCoord, optimizeOrder, dirUrl, routeChunks };
+})();
+</script>
+</body>
+</html>
