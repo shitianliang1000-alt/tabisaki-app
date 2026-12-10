@@ -74,6 +74,9 @@ const HELP = `使いかた: tabisaki plan "<希望の文>" [オプション]
   tabisaki chaos "<希望>" [同じオプション] [--delay=20m] [--capsule=<file.html>]
                       遅延・滞在の延長・急な雨を入れて完遂確率と単一障害点を出し、圏外でも開ける
                       組み直しの HTML を書く（カオス・テスト。docs/chaos-test.md）
+  tabisaki merge --branch="A:<こだわり>" --branch="B:…" [--area=<地域>] [--plan]
+                      同行者のこだわりを、徒歩圏に全員の望みが同居する場所で合流させる
+                      （Git-Merge Travel。tabisaki merge fork でブランチを作る。docs/git-merge-travel.md）
   tabisaki gap --at=<駅> --min=<分> [--time=HH:MM] [--visited=寺社,…]
                       空き時間で歩いて往復できる立ち寄り先（隙間時間レーダー。docs/gap-radar.md）
   tabisaki spot help  スポットに別名・営業時間・季節・写真を足す（出典と確認の状態つき）
@@ -323,6 +326,13 @@ async function planWith(core, opts, wish, { stderr, local = null }) {
 export async function main(argv, {
   stdout = process.stdout, stderr = process.stderr, stdin = process.stdin, env = process.env,
 } = {}) {
+  if (argv[0] === "merge") {
+    const { runMerge } = await import("./merge.mjs");
+    return runMerge(argv.slice(1), {
+      stdout, stderr,
+      core: async () => (await import("../../core/index.mjs")).createCore({ plugins: [] }),
+    });
+  }
   if (argv[0] === "chaos") {
     const { runChaos } = await import("./chaos.mjs");
     return runChaos(argv.slice(1), {

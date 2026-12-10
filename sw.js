@@ -45,7 +45,8 @@
 // v37: データの出どころを追う packages/core/src/provenance.js を足しました（#426）。
 // v38: データ配信 API を呼ぶ packages/core/src/data-client.js を足しました。
 // v39: 隙間時間レーダーの packages/core/src/gap.js を足しました。
-const VERSION = "tabisaki-v39";
+// v40: Git-Merge Travel の packages/core/src/merge-travel.js を足しました。
+const VERSION = "tabisaki-v40";
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 // タイルは版と関係なく残します。版を上げるたびに、見た地図が消える
@@ -175,6 +176,7 @@ const SHELL_FILES = [
   "./packages/core/src/luggage.js",
   "./packages/core/src/match.js",
   "./packages/core/src/meals.js",
+  "./packages/core/src/merge-travel.js",
   "./packages/core/src/mix.js",
   "./packages/core/src/modes.js",
   "./packages/core/src/normals.js",
