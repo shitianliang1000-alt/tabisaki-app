@@ -74,6 +74,8 @@ const HELP = `使いかた: tabisaki plan "<希望の文>" [オプション]
   tabisaki chaos "<希望>" [同じオプション] [--delay=20m] [--capsule=<file.html>]
                       遅延・滞在の延長・急な雨を入れて完遂確率と単一障害点を出し、圏外でも開ける
                       組み直しの HTML を書く（カオス・テスト。docs/chaos-test.md）
+  tabisaki light "<希望>" [同じオプション]   立ち寄りを、順光・夕景で着く順に並べ替える
+  tabisaki light --spot=<名前> [--date=…] [--from=<駅>]  その日の順光の時間・日の入り（docs/helios.md）
   tabisaki merge --branch="A:<こだわり>" --branch="B:…" [--area=<地域>] [--plan]
                       同行者のこだわりを、徒歩圏に全員の望みが同居する場所で合流させる
                       （Git-Merge Travel。tabisaki merge fork でブランチを作る。docs/git-merge-travel.md）
@@ -326,6 +328,13 @@ async function planWith(core, opts, wish, { stderr, local = null }) {
 export async function main(argv, {
   stdout = process.stdout, stderr = process.stderr, stdin = process.stdin, env = process.env,
 } = {}) {
+  if (argv[0] === "light") {
+    const { runLight } = await import("./light.mjs");
+    return runLight(argv.slice(1), {
+      stdout, stderr,
+      core: async () => (await import("../../core/index.mjs")).createCore({ plugins: [] }),
+    });
+  }
   if (argv[0] === "merge") {
     const { runMerge } = await import("./merge.mjs");
     return runMerge(argv.slice(1), {

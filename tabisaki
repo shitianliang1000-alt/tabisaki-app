@@ -31,6 +31,7 @@ usage() {
   kb extract --region=関東   地域の知識ベースを .tabisaki/kb/ に切り出す（docs/kb-extract.md）
   similar "<名前>"   似たスポットを探す（例: ./tabisaki similar 清水寺）
   chaos "<希望>" [--capsule=file.html]  遅れ・雨を入れて完遂確率を出し、圏外用の組み直しを書く
+  light "<希望>" | --spot=<名前>  順光・夕景で回る順番、その日の順光の時間（例: ./tabisaki light --spot=松本城）
   merge --branch="A:歴史" --branch="B:食べ歩き"  同行者のこだわりを場所で合流させる
   gap --at=<駅> --min=<分>  空き時間で歩いて往復できる立ち寄り先（例: ./tabisaki gap --at=松本駅 --min=43）
   plugins [...]      プラグインを見る・控える（docs/plugins.md）
@@ -74,7 +75,7 @@ ftp_upload() {
 cmd="${1:-help}"
 [ $# -gt 0 ] && shift
 case "$cmd" in
-  plan|tui|trace|router|local|settings|kb|similar|chaos|merge|gap|spot|area|plugins|sync|voice-plan|--version) need node "Node.js 22 以上を入れてください。"
+  plan|tui|trace|router|local|settings|kb|similar|chaos|merge|light|gap|spot|area|plugins|sync|voice-plan|--version) need node "Node.js 22 以上を入れてください。"
         exec node packages/cli/bin/tabisaki-plan.mjs "$cmd" "$@" ;;
   # build・test は、旅程ファイルを付けたときだけ旅程のコマンドです。
   # 付けなければ、これまでどおりサイトの組み立て・リポジトリの試験です。
