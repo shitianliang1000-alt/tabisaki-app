@@ -32,6 +32,7 @@
 | 道 | 中身 |
 |---|---|
 | `POST /v1/plan` | 旅程を組む。`?chaos_test=1` で `chaos`（完遂確率・単一障害点）、`&compile_fallback=true` で `capsule`（組み直しの分岐）を足す（[chaos-test.md](./chaos-test.md)） |
+| `GET /v1/merge?merge=<A>&with=<B>&area=鎌倉` | 同行者のこだわりを場所で合流させる（[git-merge-travel.md](./git-merge-travel.md)）。応答は `{ok:true, merge:{…}}` |
 | `GET /v1/gap?at=松本駅&min=43` | 空き時間で歩いて往復できる立ち寄り先（[gap-radar.md](./gap-radar.md)）。応答は `{ok:true, gap:{…}}` |
 | `GET /v1/health` | 動いているか（鍵なしで呼べます） |
 | `OPTIONS /v1/*` | ブラウザの下調べ（CORS） |
