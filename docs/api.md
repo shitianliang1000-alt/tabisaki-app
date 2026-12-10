@@ -32,6 +32,7 @@
 | 道 | 中身 |
 |---|---|
 | `POST /v1/plan` | 旅程を組む |
+| `GET /v1/gap?at=松本駅&min=43` | 空き時間で歩いて往復できる立ち寄り先（[gap-radar.md](./gap-radar.md)）。応答は `{ok:true, gap:{…}}` |
 | `GET /v1/health` | 動いているか（鍵なしで呼べます） |
 | `OPTIONS /v1/*` | ブラウザの下調べ（CORS） |
 

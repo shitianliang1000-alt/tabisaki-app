@@ -28,6 +28,7 @@ SSH でつないだ先のサーバーで動かすときも同じです。出力�
 | ✅ 選べる | `--hybrid` で、手元の LLM とクラウドのモデルを確信度で使い分ける。記録は `tabisaki router`（[model-router.md](./model-router.md)） |
 | ✅ 選べる | `tabisaki trace` で、工程・Research Agent の考えと道具・収録のID・経路の出どころ・裏取りを追い、問題の起きた工程を見立てる（[dev-trace.md](./dev-trace.md)） |
 | ✅ できる | `tabisaki kb extract`・`tabisaki similar` で、地域の切り出しと似たスポットの検索（[kb-extract.md](./kb-extract.md)） |
+| ✅ できる | `tabisaki gap --at=松本駅 --min=43` で、乗り換えの空き時間に歩いて往復できる立ち寄り先を出す（[gap-radar.md](./gap-radar.md)） |
 
 Web 版と同じエンジン（`packages/core/src/`）で組むので、AI を使わないときの Web 版と同じ旅程になります。
 
