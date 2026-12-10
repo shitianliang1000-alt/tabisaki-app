@@ -46,7 +46,8 @@
 // v38: データ配信 API を呼ぶ packages/core/src/data-client.js を足しました。
 // v39: 隙間時間レーダーの packages/core/src/gap.js を足しました。
 // v40: Git-Merge Travel の packages/core/src/merge-travel.js を足しました。
-const VERSION = "tabisaki-v40";
+// v41: 順光ルーティングの packages/core/src/helios.js を足しました。
+const VERSION = "tabisaki-v41";
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 // タイルは版と関係なく残します。版を上げるたびに、見た地図が消える
@@ -165,6 +166,7 @@ const SHELL_FILES = [
   "./packages/core/src/geo.js",
   "./packages/core/src/grounding.js",
   "./packages/core/src/guided.js",
+  "./packages/core/src/helios.js",
   "./packages/core/src/hours.js",
   "./packages/core/src/osm_hours.js",
   "./packages/core/src/intent.js",
