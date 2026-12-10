@@ -29,6 +29,7 @@ SSH でつないだ先のサーバーで動かすときも同じです。出力�
 | ✅ 選べる | `tabisaki trace` で、工程・Research Agent の考えと道具・収録のID・経路の出どころ・裏取りを追い、問題の起きた工程を見立てる（[dev-trace.md](./dev-trace.md)） |
 | ✅ できる | `tabisaki kb extract`・`tabisaki similar` で、地域の切り出しと似たスポットの検索（[kb-extract.md](./kb-extract.md)） |
 | ✅ できる | `tabisaki chaos "<希望>"` で、遅れ・雨を入れたときの完遂確率と単一障害点を出し、`--capsule` で圏外用の組み直しを HTML に書く（[chaos-test.md](./chaos-test.md)） |
+| ✅ できる | `tabisaki route tokaido --days=3` で東海道五十三次を N 日に圧縮し、`tabisaki route survive` で最長片道の途中下車から生還できるかを判定する（[survival-journeys.md](./survival-journeys.md)） |
 | ✅ できる | `tabisaki light "<希望>"` で立ち寄りを順光・夕景で着く順に並べ替え、`--spot=松本城` でその日の順光の時間と日の入りを出す（[helios.md](./helios.md)） |
 | ✅ できる | `tabisaki merge --branch="A:歴史" --branch="B:食べ歩き"` で、同行者のこだわりを徒歩圏の場所で合流させる（[git-merge-travel.md](./git-merge-travel.md)） |
 | ✅ できる | `tabisaki gap --at=松本駅 --min=43` で、乗り換えの空き時間に歩いて往復できる立ち寄り先を出す（[gap-radar.md](./gap-radar.md)） |
