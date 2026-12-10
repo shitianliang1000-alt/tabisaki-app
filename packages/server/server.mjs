@@ -16,6 +16,7 @@
 //   POST /v1/plan   200 {ok:true, plan:{…packages/core の JSON…}, markdown?}
 //                   400 {ok:false, error:{code, message, request_id}}（入力のまちがい）
 //                   401 / 403 / 413 / 415 / 422 / 429 / 503 / 504 / 500
+//   GET  /v1/gap?at=松本駅&min=43  200 {ok:true, gap:{…隙間時間レーダー…}}（docs/gap-radar.md）
 //   GET  /v1/health 200 {ok:true, version, api, spots}
 //   /plan と /health は前の名前で、同じものを返します。
 
@@ -161,7 +162,7 @@ export async function createServer({
       if (origin && !cors["Access-Control-Allow-Origin"]) return fail(403, "origin_not_allowed", "このページからは呼べません（TABISAKI_ALLOW_ORIGIN）");
 
       const path = url.pathname.replace(/^\/v1(?=\/)/, "");
-      if (req.method === "OPTIONS" && (path === "/plan" || path === "/health")) {
+      if (req.method === "OPTIONS" && (path === "/plan" || path === "/gap" || path === "/health")) {
         res.writeHead(204, {
           ...BASE_HEADERS, ...cors, "X-Request-Id": rid,
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -174,8 +175,9 @@ export async function createServer({
         if (req.method !== "GET" && req.method !== "HEAD") return fail(405, "method_not_allowed", "GET で呼んでください", { Allow: "GET" });
         return send(200, { ok: true, version: VERSION, api: API_VERSION, spots: core.kb?.spots?.length ?? null });
       }
-      if (path !== "/plan") return fail(404, "not_found", "あるのは POST /v1/plan と GET /v1/health だけです");
-      if (req.method !== "POST") return fail(405, "method_not_allowed", "POST で送ってください", { Allow: "POST" });
+      if (path !== "/plan" && path !== "/gap") return fail(404, "not_found", "あるのは POST /v1/plan・GET /v1/gap・GET /v1/health だけです");
+      if (path === "/plan" && req.method !== "POST") return fail(405, "method_not_allowed", "POST で送ってください", { Allow: "POST" });
+      if (path === "/gap" && req.method !== "GET") return fail(405, "method_not_allowed", "GET で呼んでください", { Allow: "GET" });
 
       // 2. 回数の上限。鍵を当てようとする試しも、ここで数えて止めます。
       let who = req.socket.remoteAddress ?? "?";
@@ -196,6 +198,27 @@ export async function createServer({
         const m = /^Bearer ([^\s]+)$/.exec(String(req.headers.authorization ?? ""));
         if (!m || !tokenOk(m[1], wanted)) {
           return fail(401, "unauthorized", "Authorization: Bearer <鍵> を付けてください", { "WWW-Authenticate": 'Bearer realm="tabisaki"' });
+        }
+      }
+
+      // 隙間時間レーダー（docs/gap-radar.md）。組むのではなく引くだけなので、同時の本数は数えません。
+      if (path === "/gap") {
+        const q = url.searchParams;
+        if (!q.get("at") || !q.get("min")) return fail(400, "invalid_input", "at と min が要ります（例: /v1/gap?at=松本駅&min=43）");
+        const num = (k) => (q.get(k) === null ? undefined : Number(q.get(k)));
+        try {
+          const { gapFrom } = await import("../core/gap.mjs");
+          const result = await gapFrom(q.get("at").slice(0, 100), {
+            minutes: num("min"), margin: num("margin"), walkKmh: num("walk"), limit: num("limit"),
+            time: q.get("time") ?? undefined, date: q.get("date") ?? undefined,
+            visited: (q.get("visited") ?? "").split(/[,、]/).filter(Boolean).slice(0, 20),
+            hidden: q.get("hidden") === "1",
+          });
+          return send(200, { ok: true, gap: result });
+        } catch (e) {
+          if (e.code === "bad_request") return fail(400, "invalid_input", e.message);
+          if (e.code === "not_found") return fail(404, "unknown_place", e.message);
+          throw e;
         }
       }
 

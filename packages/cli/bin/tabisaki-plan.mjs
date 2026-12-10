@@ -71,6 +71,8 @@ const HELP = `使いかた: tabisaki plan "<希望の文>" [オプション]
                       旅さきが書いた予定を消す（希望を書かなければ、そのカレンダーの分すべて）
   tabisaki voice-plan <録音.wav> [同じオプション] [--yes]
                       手元の whisper.cpp で声を文字にし、確かめてから組む
+  tabisaki gap --at=<駅> --min=<分> [--time=HH:MM] [--visited=寺社,…]
+                      空き時間で歩いて往復できる立ち寄り先（隙間時間レーダー。docs/gap-radar.md）
   tabisaki spot help  スポットに別名・営業時間・季節・写真を足す（出典と確認の状態つき）
   tabisaki area help  自分でエリアを決める
   tabisaki help       これを出す
@@ -318,6 +320,10 @@ async function planWith(core, opts, wish, { stderr, local = null }) {
 export async function main(argv, {
   stdout = process.stdout, stderr = process.stderr, stdin = process.stdin, env = process.env,
 } = {}) {
+  if (argv[0] === "gap") {
+    const { runGap } = await import("./gap.mjs");
+    return runGap(argv.slice(1), { stdout, stderr });
+  }
   if (argv[0] === "spot" || argv[0] === "area") {
     const { main: spotMain } = await import("./spot.mjs");
     return spotMain(argv, { stdout, stderr });

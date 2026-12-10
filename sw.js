@@ -44,7 +44,8 @@
 // v32: 特殊な旅程の packages/core/src/special.js と、ほかの PR をまとめて入れました（#442 など）。
 // v37: データの出どころを追う packages/core/src/provenance.js を足しました（#426）。
 // v38: データ配信 API を呼ぶ packages/core/src/data-client.js を足しました。
-const VERSION = "tabisaki-v38";
+// v39: 隙間時間レーダーの packages/core/src/gap.js を足しました。
+const VERSION = "tabisaki-v39";
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 // タイルは版と関係なく残します。版を上げるたびに、見た地図が消える
@@ -159,6 +160,7 @@ const SHELL_FILES = [
   "./packages/core/src/endpoints.js",
   "./packages/core/src/events.js",
   "./packages/core/src/feasibility.js",
+  "./packages/core/src/gap.js",
   "./packages/core/src/geo.js",
   "./packages/core/src/grounding.js",
   "./packages/core/src/guided.js",
