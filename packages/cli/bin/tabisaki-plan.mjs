@@ -74,6 +74,9 @@ const HELP = `使いかた: tabisaki plan "<希望の文>" [オプション]
   tabisaki chaos "<希望>" [同じオプション] [--delay=20m] [--capsule=<file.html>]
                       遅延・滞在の延長・急な雨を入れて完遂確率と単一障害点を出し、圏外でも開ける
                       組み直しの HTML を書く（カオス・テスト。docs/chaos-test.md）
+  tabisaki route tokaido [--days=3] [--html=<file>]   東海道五十三次を N 日に圧縮した一筆書きの旅程
+  tabisaki route survive --stop=<駅> --arrive=HH:MM --stay=<分> [--from=<駅>] [--timetable=<GTFS>]
+                      最長片道の途中下車で、その日のうちに宿のある町へ生還できるか（docs/survival-journeys.md）
   tabisaki light "<希望>" [同じオプション]   立ち寄りを、順光・夕景で着く順に並べ替える
   tabisaki light --spot=<名前> [--date=…] [--from=<駅>]  その日の順光の時間・日の入り（docs/helios.md）
   tabisaki merge --branch="A:<こだわり>" --branch="B:…" [--area=<地域>] [--plan]
@@ -328,6 +331,10 @@ async function planWith(core, opts, wish, { stderr, local = null }) {
 export async function main(argv, {
   stdout = process.stdout, stderr = process.stderr, stdin = process.stdin, env = process.env,
 } = {}) {
+  if (argv[0] === "route") {
+    const { runRoute } = await import("./route.mjs");
+    return runRoute(argv.slice(1), { stdout, stderr });
+  }
   if (argv[0] === "light") {
     const { runLight } = await import("./light.mjs");
     return runLight(argv.slice(1), {

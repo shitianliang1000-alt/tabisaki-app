@@ -47,7 +47,8 @@
 // v39: 隙間時間レーダーの packages/core/src/gap.js を足しました。
 // v40: Git-Merge Travel の packages/core/src/merge-travel.js を足しました。
 // v41: 順光ルーティングの packages/core/src/helios.js を足しました。
-const VERSION = "tabisaki-v41";
+// v42: 生還判定（接続スキャン）の packages/core/src/csa.js と、東海道の packages/core/src/tokaido.js を足しました。
+const VERSION = "tabisaki-v42";
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 // タイルは版と関係なく残します。版を上げるたびに、見た地図が消える
@@ -184,6 +185,7 @@ const SHELL_FILES = [
   "./packages/core/src/normals.js",
   "./packages/core/src/jma-areas.js",
   "./packages/core/src/notaspot.js",
+  "./packages/core/src/csa.js",
   "./packages/core/src/data-client.js",
   "./packages/core/src/pipeline.js",
   "./packages/core/src/places.js",
@@ -220,6 +222,7 @@ const SHELL_FILES = [
   "./packages/core/src/sunny.js",
   "./packages/core/src/tags.js",
   "./packages/core/src/tickets.js",
+  "./packages/core/src/tokaido.js",
   "./packages/core/src/tools.js",
   "./packages/core/src/cache.js",
   "./packages/core/src/touring.js",
