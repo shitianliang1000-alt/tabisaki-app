@@ -4,6 +4,8 @@
 #   bash training/pipeline.sh                 # 既定: Gemma 4 E2B、LoRA r=64、Q4_K_M、Ollama、採点、合否
 #   TAG=e2b-try2 EPOCHS=2 bash training/pipeline.sh
 #   BASE_EVAL=runs/base-eval.json bash training/pipeline.sh   # 学習前の採点と比べる
+#   CONFIG=training/configs/gemma4-26b-a4b.json bash training/pipeline.sh   # 設定ファイルでモデルを差し替える
+#   DRY_RUN=1 CONFIG=training/configs/gemma4-31b.json bash training/pipeline.sh  # 1 と 2 のドライランだけ（GPU 不要）
 #
 # 1. 学習データを書き出す        node tools/export_training_data.mjs
 # 2. LoRA をかける                python training/train_lora.py（Unsloth があれば Unsloth）
@@ -16,9 +18,21 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 TAG=${TAG:-$(date +%Y%m%d-%H%M)}
 RUN=runs/$TAG
-BASE=${BASE:-unsloth/gemma-4-E2B-it}
+CONFIG=${CONFIG:-}
+if [ -n "$CONFIG" ]; then
+  # 設定ファイルの export_args を、EXPORT_ARGS が決まっていなければ使う
+  CFG_EXPORT=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("export_args",""))' "$CONFIG")
+  EXPORT_ARGS=${EXPORT_ARGS:-$CFG_EXPORT}
+  CONFIG_ARGS=(--config "$CONFIG")
+  # BASE を決めていなければ、設定ファイルの model を使う（train_lora.py が読む）
+  BASE_ARGS=()
+  [ -n "${BASE:-}" ] && BASE_ARGS=(--base "$BASE")
+else
+  CONFIG_ARGS=()
+  BASE_ARGS=(--base "${BASE:-unsloth/gemma-4-E2B-it}")
+fi
 NAME=${NAME:-tabisaki-gemma}
-EPOCHS=${EPOCHS:-1}
+EPOCHS=${EPOCHS:-}
 EVAL_LIMIT=${EVAL_LIMIT:-0}
 OLLAMA=${OLLAMA:-http://127.0.0.1:11434}
 mkdir -p "$RUN"
@@ -26,8 +40,18 @@ mkdir -p "$RUN"
 echo "== 1. 学習データ"
 node tools/export_training_data.mjs ${EXPORT_ARGS:-}
 
-echo "== 2. LoRA（$BASE → $RUN）"
-python training/train_lora.py --base "$BASE" --out "$RUN" --epochs "$EPOCHS" --gguf q4_k_m ${TRAIN_ARGS:-}
+if [ -n "${DRY_RUN:-}" ]; then
+  echo "== 2. ドライラン（重みは読みません）"
+  python3 training/train_lora.py "${CONFIG_ARGS[@]}" "${BASE_ARGS[@]}" --out "$RUN" --dry-run ${TRAIN_ARGS:-}
+  node tools/model_eval.mjs --self-check --out="$RUN/self-check.json" >/dev/null
+  echo "採点の仕組みの確かめ（手本の答えを採点）: $RUN/self-check.json"
+  exit 0
+fi
+
+echo "== 2. LoRA（$RUN）"
+EPOCH_ARGS=()
+[ -n "${EPOCHS:-}" ] && EPOCH_ARGS=(--epochs "$EPOCHS")
+python training/train_lora.py "${CONFIG_ARGS[@]}" "${BASE_ARGS[@]}" --out "$RUN" "${EPOCH_ARGS[@]}" --gguf q4_k_m ${TRAIN_ARGS:-}
 
 echo "== 3. GGUF と Ollama"
 # Unsloth は版によって GGUF の置き場所・名前が変わるので、runs/<TAG> の下を探して gguf/ にそろえる

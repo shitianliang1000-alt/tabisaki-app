@@ -1,0 +1,48 @@
+{
+  "_": "Gemma 4 の大きさの一覧（2026-12 時点で確かめたもの）。training/config.py が読みます。vram_gb は Unsloth の Gemma 4 学習ガイドの目安（2,048 トークン・1件ずつ）。足りなければ load_4bit（QLoRA）か、より大きい GPU に。",
+  "sources": [
+    "https://unsloth.ai/docs/models/gemma-4/train",
+    "https://huggingface.co/collections/ggml-org/gemma-4",
+    "https://ollama.com/library/gemma4"
+  ],
+  "models": {
+    "e2b": {
+      "label": "Gemma 4 E2B（実効 約2.3B・密）",
+      "hf": "unsloth/gemma-4-E2B-it", "google": "google/gemma-4-E2B-it", "ollama": "gemma4:e2b",
+      "arch": "dense", "context": 131072,
+      "vram_gb": {"lora": 10, "qlora": 6}, "gpu": "Colab の L4（24GB）。無料の T4（16GB）でも回る",
+      "aliases": ["gemma-4-e2b", "gemma4:e2b", "2b", "e2b-it"]
+    },
+    "e4b": {
+      "label": "Gemma 4 E4B（実効 約4.5B・密）",
+      "hf": "unsloth/gemma-4-E4B-it", "google": "google/gemma-4-E4B-it", "ollama": "gemma4:e4b",
+      "arch": "dense", "context": 131072,
+      "vram_gb": {"lora": 17, "qlora": 10}, "gpu": "Colab の L4（24GB）",
+      "aliases": ["gemma-4-e4b", "gemma4:e4b", "4b", "e4b-it"]
+    },
+    "26b-a4b": {
+      "label": "Gemma 4 26B-A4B（MoE。全体 26B・1語あたり約3.8B が動く）",
+      "hf": "unsloth/gemma-4-26B-A4B-it", "google": "google/gemma-4-26B-A4B-it", "ollama": "gemma4:26b",
+      "arch": "moe", "context": 262144,
+      "vram_gb": {"lora": 40, "qlora": null}, "gpu": "RunPod の L40S 48GB か A100 80GB。QLoRA（4bit）の必要量は公式に数字が無い",
+      "note": "MoE。Unsloth は 16bit の LoRA を勧めています。PEFT で回すときは注意の層（q・k・v・o）と、名前の合う MLP の層にだけ LoRA が付き、専門家（experts）の重みには付きません",
+      "aliases": ["26b", "gemma-4-26b", "gemma4:26b", "26b-a4b-it", "27b", "gemma-4-27b", "gemma4:27b", "e26b", "gemma-4-e26b"]
+    },
+    "31b": {
+      "label": "Gemma 4 31B（密）",
+      "hf": "unsloth/gemma-4-31B-it", "google": "google/gemma-4-31B-it", "ollama": "gemma4:31b",
+      "arch": "dense", "context": 262144,
+      "vram_gb": {"lora": 70, "qlora": 22}, "gpu": "QLoRA で A100 40GB（L4 24GB はぎりぎり）",
+      "aliases": ["gemma-4-31b", "gemma4:31b", "31b-it", "30b", "32b"]
+    }
+  },
+  "near_miss": {
+    "27b": "Gemma 4 に 27B はありません（27B は Gemma 3 の大きさ）。いちばん近い Gemma 4 の 26B-A4B（MoE）として扱います",
+    "gemma-4-27b": "Gemma 4 に 27B はありません（27B は Gemma 3 の大きさ）。26B-A4B として扱います",
+    "gemma4:27b": "Gemma 4 に 27B はありません。26B-A4B として扱います",
+    "e26b": "「E26B」という名前は Gemma 4 にありません。E が付くのは E2B・E4B だけです。26B-A4B として扱います",
+    "gemma-4-e26b": "「E26B」という名前は Gemma 4 にありません。26B-A4B として扱います",
+    "30b": "Gemma 4 に 30B はありません。31B として扱います",
+    "32b": "Gemma 4 に 32B はありません。31B として扱います"
+  }
+}

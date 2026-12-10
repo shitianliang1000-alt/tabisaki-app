@@ -1,0 +1,7 @@
+{
+  "_": "「27B」と呼ばれていたもの。Gemma 4 の 26B-A4B（MoE）。RunPod の L40S 48GB / A100 80GB で。学習率は大きいモデルなので少し下げる",
+  "model": "26b-a4b",
+  "lora": {"r": 32, "alpha": 32, "dropout": 0.0},
+  "train": {"lr": 1e-4, "batch": 1, "grad_accum": 16, "epochs": 1, "max_len": 2048, "load_4bit": false, "seed": 3407},
+  "export_args": ""
+}
