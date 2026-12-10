@@ -16,6 +16,7 @@
 //   POST /v1/plan   200 {ok:true, plan:{…packages/core の JSON…}, markdown?}
 //                   400 {ok:false, error:{code, message, request_id}}（入力のまちがい）
 //                   401 / 403 / 413 / 415 / 422 / 429 / 503 / 504 / 500
+//   POST /v1/plan?chaos_test=1&compile_fallback=true  旅程に chaos（完遂確率・単一障害点）と capsule（組み直しの分岐）を足す（docs/chaos-test.md）
 //   GET  /v1/gap?at=松本駅&min=43  200 {ok:true, gap:{…隙間時間レーダー…}}（docs/gap-radar.md）
 //   GET  /v1/health 200 {ok:true, version, api, spots}
 //   /plan と /health は前の名前で、同じものを返します。
@@ -252,6 +253,13 @@ export async function createServer({
         ]);
         const out = { ok: true, plan: JSON.parse(lib.toJson(result)) };
         if (body.markdown === true) out.markdown = lib.toMarkdown(result, { lang: body.lang });
+        // カオス・テストと圏外カプセル（docs/chaos-test.md）。?chaos_test=1&compile_fallback=true
+        const flag = (k) => ["1", "true"].includes(url.searchParams.get(k) ?? "");
+        if (flag("chaos_test") || flag("compile_fallback")) {
+          const chaos = await import("../journey/chaos.mjs");
+          if (flag("chaos_test")) out.chaos = chaos.chaosTest(result.itinerary, result.request);
+          if (flag("compile_fallback")) out.capsule = chaos.compileFallback(result.itinerary, result.request, { candidates: core.kb?.spots ?? [] });
+        }
         return send(200, out);
       } finally {
         clearTimeout(timer);
