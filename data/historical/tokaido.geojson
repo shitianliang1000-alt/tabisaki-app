@@ -1,0 +1,2034 @@
+{
+ "type": "FeatureCollection",
+ "name": "tokaido",
+ "properties": {
+  "id": "tokaido",
+  "name": "東海道五十三次",
+  "from": "日本橋",
+  "to": "三条大橋",
+  "totalKm": 495.5,
+  "stations": 55,
+  "source": "位置: 国土数値情報（鉄道 N02・2008年度）の駅と旅さきの収録スポット、駅も収録も無い宿場はおおよその位置"
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.77436,
+     35.68373
+    ]
+   },
+   "properties": {
+    "n": 0,
+    "name": "日本橋",
+    "km": 0,
+    "anchor": "spot",
+    "station": {
+     "name": "日本橋",
+     "lat": 35.68277,
+     "lng": 139.77309
+    },
+    "highlights": [
+     {
+      "id": "wd-Q113667105",
+      "name": "御宿稲荷神社"
+     },
+     {
+      "id": "wp-8beda2b01d",
+      "name": "三越日本橋本店"
+     },
+     {
+      "id": "wd-Q3503320",
+      "name": "水天宮"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.7406,
+     35.63128
+    ]
+   },
+   "properties": {
+    "n": 1,
+    "name": "品川宿",
+    "km": 7.9,
+    "anchor": "station",
+    "station": {
+     "name": "品川",
+     "lat": 35.63128,
+     "lng": 139.7406
+    },
+    "highlights": [
+     {
+      "id": "wd-Q3176144",
+      "name": "泉岳寺"
+     },
+     {
+      "id": "wd-Q2750171",
+      "name": "東禅寺"
+     },
+     {
+      "id": "wd-Q3296031",
+      "name": "丸山神社"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.69758,
+     35.532
+    ]
+   },
+   "properties": {
+    "n": 2,
+    "name": "川崎宿",
+    "km": 17.6,
+    "anchor": "station",
+    "station": {
+     "name": "川崎",
+     "lat": 35.532,
+     "lng": 139.69758
+    },
+    "highlights": [
+     {
+      "id": "wd-Q107340775",
+      "name": "川崎浮世絵ギャラリー"
+     },
+     {
+      "id": "wd-Q17229268",
+      "name": "東海道かわさき宿交流館"
+     },
+     {
+      "id": "wd-Q11596691",
+      "name": "稲毛神社"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.62719,
+     35.47099
+    ]
+   },
+   "properties": {
+    "n": 3,
+    "name": "神奈川宿",
+    "km": 27.5,
+    "anchor": "station",
+    "station": {
+     "name": "神奈川",
+     "lat": 35.47099,
+     "lng": 139.62719
+    },
+    "highlights": [
+     {
+      "id": "wd-Q117062765",
+      "name": "大綱金刀比羅神社"
+     },
+     {
+      "id": "wd-Q11520812",
+      "name": "本覚寺"
+     },
+     {
+      "id": "wd-Q109605193",
+      "name": "洲崎大神"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.59907,
+     35.44598
+    ]
+   },
+   "properties": {
+    "n": 4,
+    "name": "保土ケ谷宿",
+    "km": 32.4,
+    "anchor": "station",
+    "station": {
+     "name": "保土ヶ谷",
+     "lat": 35.44598,
+     "lng": 139.59907
+    },
+    "highlights": [
+     {
+      "id": "wd-Q140391298",
+      "name": "遍照寺"
+     },
+     {
+      "id": "wd-Q140478751",
+      "name": "大仙寺"
+     },
+     {
+      "id": "tl-d3c07085ee",
+      "name": "福聚寺"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.53556,
+     35.40113
+    ]
+   },
+   "properties": {
+    "n": 5,
+    "name": "戸塚宿",
+    "km": 41.2,
+    "anchor": "station",
+    "station": {
+     "name": "戸塚",
+     "lat": 35.40113,
+     "lng": 139.53556
+    },
+    "highlights": [
+     {
+      "id": "wd-Q22118243",
+      "name": "海藏院"
+     },
+     {
+      "id": "wd-Q43593750",
+      "name": "高松寺"
+     },
+     {
+      "id": "wp-477784022e",
+      "name": "富塚古墳"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.4864,
+     35.33858
+    ]
+   },
+   "properties": {
+    "n": 6,
+    "name": "藤沢宿",
+    "km": 49,
+    "anchor": "station",
+    "station": {
+     "name": "藤沢",
+     "lat": 35.33858,
+     "lng": 139.4864
+    },
+    "highlights": [
+     {
+      "id": "gc-05ebc684d3",
+      "name": "ふじさわ宿交流館"
+     },
+     {
+      "id": "wd-Q11561284",
+      "name": "清浄光寺"
+     },
+     {
+      "id": "os-6179a6eb37",
+      "name": "旧近藤邸"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.35082,
+     35.32798
+    ]
+   },
+   "properties": {
+    "n": 7,
+    "name": "平塚宿",
+    "km": 62.7,
+    "anchor": "station",
+    "station": {
+     "name": "平塚",
+     "lat": 35.32798,
+     "lng": 139.35082
+    },
+    "highlights": [
+     {
+      "id": "os-0c97c85afa",
+      "name": "平塚宿本陣旧跡"
+     },
+     {
+      "id": "os-7f783345c3",
+      "name": "お菊塚"
+     },
+     {
+      "id": "wd-Q11355333",
+      "name": "三嶋神社"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.31471,
+     35.31237
+    ]
+   },
+   "properties": {
+    "n": 8,
+    "name": "大磯宿",
+    "km": 65.4,
+    "anchor": "station",
+    "station": {
+     "name": "大磯",
+     "lat": 35.31237,
+     "lng": 139.31471
+    },
+    "highlights": [
+     {
+      "id": "ov-55176b0600",
+      "name": "東海道松並木"
+     },
+     {
+      "id": "os-eed42f337b",
+      "name": "尾上本陣跡"
+     },
+     {
+      "id": "gc-e4fb907aed",
+      "name": "旧東海道松並木"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.15595,
+     35.25707
+    ]
+   },
+   "properties": {
+    "n": 9,
+    "name": "小田原宿",
+    "km": 81,
+    "anchor": "station",
+    "station": {
+     "name": "小田原",
+     "lat": 35.25707,
+     "lng": 139.15595
+    },
+    "highlights": [
+     {
+      "id": "wd-Q1013437",
+      "name": "小田原城"
+     },
+     {
+      "id": "wd-Q11529437",
+      "name": "松原神社"
+     },
+     {
+      "id": "gc-6c6e2fd588",
+      "name": "小田原宿なりわい交流館"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.02614,
+     35.19236
+    ]
+   },
+   "properties": {
+    "n": 10,
+    "name": "箱根宿",
+    "km": 97.6,
+    "anchor": "spot",
+    "pass": "箱根八里（山越え）",
+    "station": {
+     "name": "小涌谷",
+     "lat": 35.24049,
+     "lng": 139.05281
+    },
+    "highlights": [
+     {
+      "id": "wp-ea942b046f",
+      "name": "箱根関"
+     },
+     {
+      "id": "wp-0db978c265",
+      "name": "箱根関所"
+     },
+     {
+      "id": "wd-Q135092151",
+      "name": "駒形神社"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.90989,
+     35.12572
+    ]
+   },
+   "properties": {
+    "n": 11,
+    "name": "三島宿",
+    "km": 112.3,
+    "anchor": "station",
+    "station": {
+     "name": "三島",
+     "lat": 35.12572,
+     "lng": 138.90989
+    },
+    "highlights": [
+     {
+      "id": "wd-Q1096698",
+      "name": "伊豆国分寺"
+     },
+     {
+      "id": "wd-Q30925511",
+      "name": "浅間神社"
+     },
+     {
+      "id": "wp-783945abc0",
+      "name": "三島大社"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.85896,
+     35.10298
+    ]
+   },
+   "properties": {
+    "n": 12,
+    "name": "沼津宿",
+    "km": 118.2,
+    "anchor": "station",
+    "station": {
+     "name": "沼津",
+     "lat": 35.10298,
+     "lng": 138.85896
+    },
+    "highlights": [
+     {
+      "id": "wd-Q2970161",
+      "name": "沼津城"
+     },
+     {
+      "id": "wd-Q117304643",
+      "name": "上土朝日稲荷神社"
+     },
+     {
+      "id": "wd-Q112953068",
+      "name": "丸子神社 浅間神社"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.79199,
+     35.12542
+    ]
+   },
+   "properties": {
+    "n": 13,
+    "name": "原宿",
+    "km": 124,
+    "anchor": "station",
+    "station": {
+     "name": "原",
+     "lat": 35.12542,
+     "lng": 138.79199
+    },
+    "highlights": [
+     {
+      "id": "wd-Q17215247",
+      "name": "松蔭寺"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.70407,
+     35.14362
+    ]
+   },
+   "properties": {
+    "n": 14,
+    "name": "吉原宿",
+    "km": 135.8,
+    "anchor": "station",
+    "station": {
+     "name": "吉原",
+     "lat": 35.14362,
+     "lng": 138.70407
+    },
+    "highlights": [
+     {
+      "id": "wd-Q48762087",
+      "name": "妙法寺"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.60846,
+     35.11957
+    ]
+   },
+   "properties": {
+    "n": 15,
+    "name": "蒲原宿",
+    "km": 146.9,
+    "anchor": "station",
+    "station": {
+     "name": "新蒲原",
+     "lat": 35.11957,
+     "lng": 138.60846
+    },
+    "highlights": [
+     {
+      "id": "wd-Q56346648",
+      "name": "和歌宮神社"
+     },
+     {
+      "id": "tl-707e96688f",
+      "name": "旧五十嵐歯科医院"
+     },
+     {
+      "id": "wd-Q60986907",
+      "name": "蒲原城"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.55321,
+     35.09771
+    ]
+   },
+   "properties": {
+    "n": 16,
+    "name": "由比宿",
+    "km": 150.8,
+    "anchor": "station",
+    "station": {
+     "name": "由比",
+     "lat": 35.09771,
+     "lng": 138.55321
+    },
+    "highlights": [
+     {
+      "id": "wd-Q18337536",
+      "name": "豊積神社"
+     },
+     {
+      "id": "gc-3771c6acb3",
+      "name": "ごはん屋 さくら"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.52077,
+     35.05169
+    ]
+   },
+   "properties": {
+    "n": 17,
+    "name": "興津宿",
+    "km": 159.9,
+    "anchor": "station",
+    "station": {
+     "name": "興津",
+     "lat": 35.05169,
+     "lng": 138.52077
+    },
+    "highlights": [
+     {
+      "id": "wd-Q11561385",
+      "name": "清見寺"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.48906,
+     35.0226
+    ]
+   },
+   "properties": {
+    "n": 18,
+    "name": "江尻宿",
+    "km": 164,
+    "anchor": "station",
+    "station": {
+     "name": "清水",
+     "lat": 35.0226,
+     "lng": 138.48906
+    },
+    "highlights": [
+     {
+      "id": "wd-Q137786333",
+      "name": "魚町稲荷神社"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.39156,
+     34.97277
+    ]
+   },
+   "properties": {
+    "n": 19,
+    "name": "府中宿",
+    "km": 174.6,
+    "anchor": "station",
+    "station": {
+     "name": "静岡",
+     "lat": 34.97277,
+     "lng": 138.39156
+    },
+    "highlights": [
+     {
+      "id": "wd-Q1038629",
+      "name": "駿府城"
+     },
+     {
+      "id": "wd-Q111374476",
+      "name": "伊河麻神社"
+     },
+     {
+      "id": "wd-Q11452350",
+      "name": "宝台院"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.3445,
+     34.9527
+    ]
+   },
+   "properties": {
+    "n": 20,
+    "name": "鞠子宿",
+    "km": 180.2,
+    "anchor": "approx",
+    "approx": true,
+    "station": {
+     "name": "安倍川",
+     "lat": 34.93999,
+     "lng": 138.36405
+    },
+    "highlights": [
+     {
+      "id": "wd-Q11534659",
+      "name": "柴屋寺"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.28267,
+     34.91929
+    ]
+   },
+   "properties": {
+    "n": 21,
+    "name": "岡部宿",
+    "km": 188.1,
+    "anchor": "spot",
+    "station": {
+     "name": "焼津",
+     "lat": 34.87294,
+     "lng": 138.31998
+    },
+    "highlights": [
+     {
+      "id": "os-a7ed98ed95",
+      "name": "岡部宿大旅籠柏屋"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.25381,
+     34.84989
+    ]
+   },
+   "properties": {
+    "n": 22,
+    "name": "藤枝宿",
+    "km": 194.8,
+    "anchor": "station",
+    "station": {
+     "name": "藤枝",
+     "lat": 34.84989,
+     "lng": 138.25381
+    },
+    "highlights": []
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.1743,
+     34.83013
+    ]
+   },
+   "properties": {
+    "n": 23,
+    "name": "島田宿",
+    "km": 203.5,
+    "anchor": "station",
+    "station": {
+     "name": "島田",
+     "lat": 34.83013,
+     "lng": 138.1743
+    },
+    "highlights": [
+     {
+      "id": "wd-Q11432216",
+      "name": "大井神社"
+     },
+     {
+      "id": "wd-Q48764785",
+      "name": "稲荷神社"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.12522,
+     34.81871
+    ]
+   },
+   "properties": {
+    "n": 24,
+    "name": "金谷宿",
+    "km": 207.4,
+    "anchor": "station",
+    "pass": "大井川の渡し",
+    "station": {
+     "name": "金谷",
+     "lat": 34.81871,
+     "lng": 138.12522
+    },
+    "highlights": [
+     {
+      "id": "gc-74cf968f2a",
+      "name": "旧東海道石畳"
+     },
+     {
+      "id": "wd-Q11631843",
+      "name": "諏訪原城"
+     },
+     {
+      "id": "os-7b6685481d",
+      "name": "ふじのくに茶の都ミュージアム"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.0681,
+     34.7838
+    ]
+   },
+   "properties": {
+    "n": 25,
+    "name": "日坂宿",
+    "km": 214,
+    "anchor": "approx",
+    "approx": true,
+    "pass": "小夜の中山",
+    "station": {
+     "name": "菊川",
+     "lat": 34.76233,
+     "lng": 138.08721
+    },
+    "highlights": []
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     138.01727,
+     34.76941
+    ]
+   },
+   "properties": {
+    "n": 26,
+    "name": "掛川宿",
+    "km": 221.1,
+    "anchor": "station",
+    "station": {
+     "name": "掛川",
+     "lat": 34.76941,
+     "lng": 138.01727
+    },
+    "highlights": [
+     {
+      "id": "lm-14",
+      "name": "掛川城"
+     },
+     {
+      "id": "wp-824dd704e8",
+      "name": "神明宮"
+     },
+     {
+      "id": "wp-a41ce98213",
+      "name": "竹の丸"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.92719,
+     34.74181
+    ]
+   },
+   "properties": {
+    "n": 27,
+    "name": "袋井宿",
+    "km": 230.7,
+    "anchor": "station",
+    "station": {
+     "name": "袋井",
+     "lat": 34.74181,
+     "lng": 137.92719
+    },
+    "highlights": []
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.85369,
+     34.71026
+    ]
+   },
+   "properties": {
+    "n": 28,
+    "name": "見附宿",
+    "km": 236.6,
+    "anchor": "station",
+    "station": {
+     "name": "磐田",
+     "lat": 34.71026,
+     "lng": 137.85369
+    },
+    "highlights": [
+     {
+      "id": "wd-Q11677253",
+      "name": "鹿苑神社"
+     },
+     {
+      "id": "wd-Q28154465",
+      "name": "遠江国分寺"
+     },
+     {
+      "id": "wd-Q11486075",
+      "name": "府八幡宮"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.7366,
+     34.70473
+    ]
+   },
+   "properties": {
+    "n": 29,
+    "name": "浜松宿",
+    "km": 252.9,
+    "anchor": "station",
+    "station": {
+     "name": "浜松",
+     "lat": 34.70473,
+     "lng": 137.7366
+    },
+    "highlights": [
+     {
+      "id": "wd-Q11372582",
+      "name": "五社神社・諏訪神社"
+     },
+     {
+      "id": "gc-27ae715a15",
+      "name": "蓮華寺"
+     },
+     {
+      "id": "wd-Q109727582",
+      "name": "浜松市楽器博物館"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.62741,
+     34.68567
+    ]
+   },
+   "properties": {
+    "n": 30,
+    "name": "舞阪宿",
+    "km": 263.9,
+    "anchor": "station",
+    "station": {
+     "name": "舞阪",
+     "lat": 34.68567,
+     "lng": 137.62741
+    },
+    "highlights": []
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.57045,
+     34.69428
+    ]
+   },
+   "properties": {
+    "n": 31,
+    "name": "新居宿",
+    "km": 269.8,
+    "anchor": "station",
+    "pass": "今切の渡し・新居関所",
+    "station": {
+     "name": "新居町",
+     "lat": 34.69428,
+     "lng": 137.57045
+    },
+    "highlights": [
+     {
+      "id": "wp-b7b3eff8c2",
+      "name": "新居関所"
+     },
+     {
+      "id": "wp-09136b218b",
+      "name": "新居関"
+     },
+     {
+      "id": "wp-46555c6bd8",
+      "name": "二宮神社"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.4951,
+     34.6936
+    ]
+   },
+   "properties": {
+    "n": 32,
+    "name": "白須賀宿",
+    "km": 276.3,
+    "anchor": "approx",
+    "approx": true,
+    "station": {
+     "name": "新所原",
+     "lat": 34.72344,
+     "lng": 137.48348
+    },
+    "highlights": []
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.43738,
+     34.72614
+    ]
+   },
+   "properties": {
+    "n": 33,
+    "name": "二川宿",
+    "km": 282.2,
+    "anchor": "station",
+    "station": {
+     "name": "二川",
+     "lat": 34.72614,
+     "lng": 137.43738
+    },
+    "highlights": [
+     {
+      "id": "wd-Q17212862",
+      "name": "二川伏見稲荷"
+     },
+     {
+      "id": "wd-Q11434766",
+      "name": "大岩寺"
+     },
+     {
+      "id": "wd-Q17221205",
+      "name": "大岩神明宮"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.38333,
+     34.76105
+    ]
+   },
+   "properties": {
+    "n": 34,
+    "name": "吉田宿",
+    "km": 288.7,
+    "anchor": "station",
+    "station": {
+     "name": "豊橋",
+     "lat": 34.76105,
+     "lng": 137.38333
+    },
+    "highlights": [
+     {
+      "id": "tl-7e5dfacd8e",
+      "name": "吉田宿"
+     },
+     {
+      "id": "wd-Q11610290",
+      "name": "羽田八幡宮"
+     },
+     {
+      "id": "wd-Q18054946",
+      "name": "吉田天神社"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.32188,
+     34.84558
+    ]
+   },
+   "properties": {
+    "n": 35,
+    "name": "御油宿",
+    "km": 299,
+    "anchor": "station",
+    "station": {
+     "name": "御油",
+     "lat": 34.84558,
+     "lng": 137.32188
+    },
+    "highlights": [
+     {
+      "id": "wp-34ac9d9d9a",
+      "name": "御油の松並木"
+     },
+     {
+      "id": "wd-Q60988041",
+      "name": "西明寺"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.31155,
+     34.85899
+    ]
+   },
+   "properties": {
+    "n": 36,
+    "name": "赤坂宿",
+    "km": 300.7,
+    "anchor": "station",
+    "station": {
+     "name": "名電赤坂",
+     "lat": 34.85899,
+     "lng": 137.31155
+    },
+    "highlights": [
+     {
+      "id": "wp-34ac9d9d9a",
+      "name": "御油の松並木"
+     },
+     {
+      "id": "wd-Q11522173",
+      "name": "杉森八幡社"
+     },
+     {
+      "id": "wd-Q11545562",
+      "name": "正法寺"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.21901,
+     34.91307
+    ]
+   },
+   "properties": {
+    "n": 37,
+    "name": "藤川宿",
+    "km": 309.7,
+    "anchor": "station",
+    "station": {
+     "name": "藤川",
+     "lat": 34.91307,
+     "lng": 137.21901
+    },
+    "highlights": [
+     {
+      "id": "tl-b1fd83ce1f",
+      "name": "藤川宿"
+     },
+     {
+      "id": "os-275203610c",
+      "name": "藤川宿資料館"
+     },
+     {
+      "id": "wd-Q11352957",
+      "name": "一畑山薬師寺"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.16823,
+     34.95184
+    ]
+   },
+   "properties": {
+    "n": 38,
+    "name": "岡崎宿",
+    "km": 316.3,
+    "anchor": "station",
+    "station": {
+     "name": "東岡崎",
+     "lat": 34.95184,
+     "lng": 137.16823
+    },
+    "highlights": [
+     {
+      "id": "wd-Q3439900",
+      "name": "六所神社"
+     },
+     {
+      "id": "ov-aa027af74f",
+      "name": "吉祥院"
+     },
+     {
+      "id": "wd-Q11472818",
+      "name": "岡崎公園"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.04009,
+     35.00597
+    ]
+   },
+   "properties": {
+    "n": 39,
+    "name": "池鯉鮒宿",
+    "km": 331.3,
+    "anchor": "station",
+    "station": {
+     "name": "知立",
+     "lat": 35.00597,
+     "lng": 137.04009
+    },
+    "highlights": [
+     {
+      "id": "wd-Q137917342",
+      "name": "知立城"
+     },
+     {
+      "id": "os-f96485aa70",
+      "name": "知立古城址"
+     },
+     {
+      "id": "wd-Q126193701",
+      "name": "小松寺"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.95058,
+     35.07878
+    ]
+   },
+   "properties": {
+    "n": 40,
+    "name": "鳴海宿",
+    "km": 342.3,
+    "anchor": "station",
+    "station": {
+     "name": "鳴海",
+     "lat": 35.07878,
+     "lng": 136.95058
+    },
+    "highlights": [
+     {
+      "id": "wp-ba56e69bf6",
+      "name": "鳴海宿"
+     },
+     {
+      "id": "ov-640e5af75e",
+      "name": "西来寺"
+     },
+     {
+      "id": "wd-Q24864340",
+      "name": "明忠院"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.9129,
+     35.1248
+    ]
+   },
+   "properties": {
+    "n": 41,
+    "name": "宮宿",
+    "km": 348.8,
+    "anchor": "station",
+    "pass": "七里の渡し（海路）",
+    "station": {
+     "name": "神宮前",
+     "lat": 35.1248,
+     "lng": 136.9129
+    },
+    "highlights": [
+     {
+      "id": "nagoya-2",
+      "name": "熱田神宮"
+     },
+     {
+      "id": "wp-74fae6666e",
+      "name": "宮宿"
+     },
+     {
+      "id": "os-5dab417522",
+      "name": "七里の渡し"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.68324,
+     35.06615
+    ]
+   },
+   "properties": {
+    "n": 42,
+    "name": "桑名宿",
+    "km": 376.3,
+    "anchor": "station",
+    "station": {
+     "name": "桑名",
+     "lat": 35.06615,
+     "lng": 136.68324
+    },
+    "highlights": [
+     {
+      "id": "gc-fbb3ac8031",
+      "name": "玉三稲荷神社"
+     },
+     {
+      "id": "tl-2a37dc08ad",
+      "name": "神館神社"
+     },
+     {
+      "id": "wp-bde7f4e650",
+      "name": "大福田寺"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.61872,
+     34.96795
+    ]
+   },
+   "properties": {
+    "n": 43,
+    "name": "四日市宿",
+    "km": 389,
+    "anchor": "station",
+    "station": {
+     "name": "近鉄四日市",
+     "lat": 34.96795,
+     "lng": 136.61872
+    },
+    "highlights": [
+     {
+      "id": "wd-Q111338133",
+      "name": "鵜森神社"
+     },
+     {
+      "id": "wd-Q11631924",
+      "name": "諏訪神社"
+     },
+     {
+      "id": "gc-a4e03646f5",
+      "name": "熊野地鶏"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.56861,
+     34.89805
+    ]
+   },
+   "properties": {
+    "n": 44,
+    "name": "石薬師宿",
+    "km": 399.8,
+    "anchor": "station",
+    "proxy": true,
+    "station": {
+     "name": "河曲",
+     "lat": 34.89805,
+     "lng": 136.56861
+    },
+    "highlights": []
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.53101,
+     34.89046
+    ]
+   },
+   "properties": {
+    "n": 45,
+    "name": "庄野宿",
+    "km": 402.5,
+    "anchor": "station",
+    "proxy": true,
+    "station": {
+     "name": "加佐登",
+     "lat": 34.89046,
+     "lng": 136.53101
+    },
+    "highlights": [
+     {
+      "id": "gc-bb59339bec",
+      "name": "鈴鹿川河川緑地"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.45237,
+     34.84985
+    ]
+   },
+   "properties": {
+    "n": 46,
+    "name": "亀山宿",
+    "km": 410.4,
+    "anchor": "station",
+    "station": {
+     "name": "亀山",
+     "lat": 34.84985,
+     "lng": 136.45237
+    },
+    "highlights": [
+     {
+      "id": "wd-Q846676",
+      "name": "亀山城"
+     },
+     {
+      "id": "wd-Q124650341",
+      "name": "亀山神社"
+     },
+     {
+      "id": "wp-7756ec5e2b",
+      "name": "亀山八幡神社"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.39342,
+     34.84908
+    ]
+   },
+   "properties": {
+    "n": 47,
+    "name": "関宿",
+    "km": 416.3,
+    "anchor": "station",
+    "station": {
+     "name": "関",
+     "lat": 34.84908,
+     "lng": 136.39342
+    },
+    "highlights": [
+     {
+      "id": "gc-a7e4980f94",
+      "name": "東海道関宿"
+     },
+     {
+      "id": "os-cc5d852bd9",
+      "name": "関宿旅籠玉屋歴史資料館"
+     },
+     {
+      "id": "wd-Q11424688",
+      "name": "地蔵院"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.35407,
+     34.88859
+    ]
+   },
+   "properties": {
+    "n": 48,
+    "name": "坂下宿",
+    "km": 422.8,
+    "anchor": "spot",
+    "pass": "鈴鹿峠",
+    "station": {
+     "name": "加太",
+     "lat": 34.84188,
+     "lng": 136.33976
+    },
+    "highlights": [
+     {
+      "id": "tl-e5056cc6c9",
+      "name": "坂下宿"
+     },
+     {
+      "id": "gc-624f94ff5d",
+      "name": "鈴鹿馬子唄会館"
+     },
+     {
+      "id": "gc-9ab4d3372f",
+      "name": "鈴鹿峠自然の家"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.2786,
+     34.9378
+    ]
+   },
+   "properties": {
+    "n": 49,
+    "name": "土山宿",
+    "km": 432.7,
+    "anchor": "approx",
+    "approx": true,
+    "station": {
+     "name": "油日",
+     "lat": 34.88912,
+     "lng": 136.23014
+    },
+    "highlights": [
+     {
+      "id": "gc-e8f57caa0c",
+      "name": "土山歴史民俗資料館"
+     },
+     {
+      "id": "gc-d9fe7139a7",
+      "name": "あいの土山文化ホール"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.17721,
+     34.97444
+    ]
+   },
+   "properties": {
+    "n": 50,
+    "name": "水口宿",
+    "km": 443.3,
+    "anchor": "station",
+    "station": {
+     "name": "水口",
+     "lat": 34.97444,
+     "lng": 136.17721
+    },
+    "highlights": [
+     {
+      "id": "tl-dbd210e35f",
+      "name": "大岡寺"
+     },
+     {
+      "id": "os-50da2ac5b6",
+      "name": "藤榮神社"
+     },
+     {
+      "id": "os-145e5f9e28",
+      "name": "綾野天満宮"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.05226,
+     35.01818
+    ]
+   },
+   "properties": {
+    "n": 51,
+    "name": "石部宿",
+    "km": 458,
+    "anchor": "station",
+    "station": {
+     "name": "石部",
+     "lat": 35.01818,
+     "lng": 136.05226
+    },
+    "highlights": [
+     {
+      "id": "tl-dccbab0b34",
+      "name": "石部宿"
+     },
+     {
+      "id": "wd-Q11413129",
+      "name": "吉御子神社"
+     },
+     {
+      "id": "wd-Q85880183",
+      "name": "廃少菩提寺"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     135.96166,
+     35.02201
+    ]
+   },
+   "properties": {
+    "n": 52,
+    "name": "草津宿",
+    "km": 469.7,
+    "anchor": "station",
+    "station": {
+     "name": "草津",
+     "lat": 35.02201,
+     "lng": 135.96166
+    },
+    "highlights": [
+     {
+      "id": "wp-cde2c9fdb3",
+      "name": "草津宿"
+     },
+     {
+      "id": "gc-6d17fd6739",
+      "name": "常善寺"
+     },
+     {
+      "id": "wd-Q11462224",
+      "name": "小汐井神社"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     135.86679,
+     35.00286
+    ]
+   },
+   "properties": {
+    "n": 53,
+    "name": "大津宿",
+    "km": 484.1,
+    "anchor": "station",
+    "station": {
+     "name": "大津",
+     "lat": 35.00286,
+     "lng": 135.86679
+    },
+    "highlights": [
+     {
+      "id": "wd-Q3082076",
+      "name": "天孫神社"
+     },
+     {
+      "id": "wd-Q135250155",
+      "name": "大津大神宮"
+     },
+     {
+      "id": "wd-Q11520804",
+      "name": "本要寺"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     135.77174,
+     35.00907
+    ]
+   },
+   "properties": {
+    "n": 54,
+    "name": "三条大橋",
+    "km": 495.5,
+    "anchor": "spot",
+    "station": {
+     "name": "三条",
+     "lat": 35.00821,
+     "lng": 135.77233
+    },
+    "highlights": [
+     {
+      "id": "kyoto-higashiyama-5",
+      "name": "知恩院"
+     },
+     {
+      "id": "wd-Q626535",
+      "name": "本能寺"
+     },
+     {
+      "id": "gc-66ec712a50",
+      "name": "お宿いしちょう"
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      139.77436,
+      35.68373
+     ],
+     [
+      139.7406,
+      35.63128
+     ],
+     [
+      139.69758,
+      35.532
+     ],
+     [
+      139.62719,
+      35.47099
+     ],
+     [
+      139.59907,
+      35.44598
+     ],
+     [
+      139.53556,
+      35.40113
+     ],
+     [
+      139.4864,
+      35.33858
+     ],
+     [
+      139.35082,
+      35.32798
+     ],
+     [
+      139.31471,
+      35.31237
+     ],
+     [
+      139.15595,
+      35.25707
+     ],
+     [
+      139.02614,
+      35.19236
+     ],
+     [
+      138.90989,
+      35.12572
+     ],
+     [
+      138.85896,
+      35.10298
+     ],
+     [
+      138.79199,
+      35.12542
+     ],
+     [
+      138.70407,
+      35.14362
+     ],
+     [
+      138.60846,
+      35.11957
+     ],
+     [
+      138.55321,
+      35.09771
+     ],
+     [
+      138.52077,
+      35.05169
+     ],
+     [
+      138.48906,
+      35.0226
+     ],
+     [
+      138.39156,
+      34.97277
+     ],
+     [
+      138.3445,
+      34.9527
+     ],
+     [
+      138.28267,
+      34.91929
+     ],
+     [
+      138.25381,
+      34.84989
+     ],
+     [
+      138.1743,
+      34.83013
+     ],
+     [
+      138.12522,
+      34.81871
+     ],
+     [
+      138.0681,
+      34.7838
+     ],
+     [
+      138.01727,
+      34.76941
+     ],
+     [
+      137.92719,
+      34.74181
+     ],
+     [
+      137.85369,
+      34.71026
+     ],
+     [
+      137.7366,
+      34.70473
+     ],
+     [
+      137.62741,
+      34.68567
+     ],
+     [
+      137.57045,
+      34.69428
+     ],
+     [
+      137.4951,
+      34.6936
+     ],
+     [
+      137.43738,
+      34.72614
+     ],
+     [
+      137.38333,
+      34.76105
+     ],
+     [
+      137.32188,
+      34.84558
+     ],
+     [
+      137.31155,
+      34.85899
+     ],
+     [
+      137.21901,
+      34.91307
+     ],
+     [
+      137.16823,
+      34.95184
+     ],
+     [
+      137.04009,
+      35.00597
+     ],
+     [
+      136.95058,
+      35.07878
+     ],
+     [
+      136.9129,
+      35.1248
+     ],
+     [
+      136.68324,
+      35.06615
+     ],
+     [
+      136.61872,
+      34.96795
+     ],
+     [
+      136.56861,
+      34.89805
+     ],
+     [
+      136.53101,
+      34.89046
+     ],
+     [
+      136.45237,
+      34.84985
+     ],
+     [
+      136.39342,
+      34.84908
+     ],
+     [
+      136.35407,
+      34.88859
+     ],
+     [
+      136.2786,
+      34.9378
+     ],
+     [
+      136.17721,
+      34.97444
+     ],
+     [
+      136.05226,
+      35.01818
+     ],
+     [
+      135.96166,
+      35.02201
+     ],
+     [
+      135.86679,
+      35.00286
+     ],
+     [
+      135.77174,
+      35.00907
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "order",
+    "note": "宿場を順に結んだ線（街道の道のりの形ではありません）"
+   }
+  }
+ ]
+}

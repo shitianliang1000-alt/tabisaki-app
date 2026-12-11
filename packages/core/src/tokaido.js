@@ -160,7 +160,7 @@ export function compressJourney(nodes, { days, travel, dayStart = 540, dayEnd = 
     const begin = end - stay(s.j);
     if (s.night && k > 0) out[path[k - 1].d].lodging = nodes[path[k - 1].j].name;
     out[s.d].stops.push({ n: node.n, name: node.name, arrive: begin, leave: end, travelMin: s.leg ?? 0,
-      station: node.station?.name ?? null, approx: Boolean(node.anchor?.approx || node.anchor?.proxy), pass: node.pass ?? null,
+      station: node.station?.name ?? null, approx: Boolean(node.anchor?.approx || node.proxy || node.anchor?.proxy), pass: node.pass ?? null,
       highlights: (node.highlights ?? []).slice(0, 2).map((h) => h.name) });
   });
   return { days: out, value: Math.round(finals[0].v * 100) / 100, visited: path.length, skipped: N - path.length };

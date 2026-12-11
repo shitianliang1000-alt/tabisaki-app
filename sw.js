@@ -48,7 +48,8 @@
 // v40: Git-Merge Travel の packages/core/src/merge-travel.js を足しました。
 // v41: 順光ルーティングの packages/core/src/helios.js を足しました。
 // v42: 生還判定（接続スキャン）の packages/core/src/csa.js と、東海道の packages/core/src/tokaido.js を足しました。
-const VERSION = "tabisaki-v42";
+// v43: 歴史的旅程DB の packages/core/src/historical.js・historical-geo.js を足しました（#432）。
+const VERSION = "tabisaki-v43";
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 // タイルは版と関係なく残します。版を上げるたびに、見た地図が消える
@@ -153,6 +154,8 @@ const SHELL_FILES = [
   "./packages/core/src/areas.js",
   "./packages/core/src/backup.js",
   "./packages/core/src/chatread.js",
+  "./packages/core/src/historical-geo.js",
+  "./packages/core/src/historical.js",
   "./packages/core/src/slots.js",
   "./packages/core/src/choices.js",
   "./packages/core/src/config.js",
