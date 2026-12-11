@@ -8,6 +8,7 @@
 
 ## まだ版にしていない変更
 
+- スポットの説明文・写真・座標・記事のリンクを、日本語版ウィキペディアからまとめて取る道具を足しました（`node tools/enrich_wikipedia.mjs`。止めても続きから。Actions からも走らせられます）。結果は CC BY-SA の出典付きで `kb/` とは別に置き、充実率と取れなかった理由を集計します（[docs/knowledge-base.md](./docs/knowledge-base.md)、#422）
 - ls8h に入っていないバス（両備・岡電・和歌山バス・ことでんバス・佐賀県の路線バス・長崎県営バス・秋田中央交通・沖縄バス・東陽バスなど 18 本）の時刻を、旅さきの中継の中で引けるようにしました（旅さきのバス時刻表）。バス1本と1回乗り換えを探し、ls8h・Transitous と同時に聞いて早く着くほうを選びます。時刻表の出典は著作権表記のページと答えに自動で付きます。あわせて、Worker の入口から数を export していたせいで、新しい版が起動しなかった問題を直しました（[docs/bus-timetable.md](./docs/bus-timetable.md)）
 - 手元の OpenTripPlanner に読ませる時刻表（GTFS-JP）を、1本のコマンドで集めて・検査して・組み立て直せるようにしました（`bash tools/otp_pipeline.sh`）。県を書けば GTFS データリポジトリの一覧から範囲の時刻表を自動で選び、公開日が変わったものだけ落とし、壊れているもの・期限切れは理由を書いて外します。2つ目の地域として富山（時刻表 23本）を足しました。全国 572本を検査して、収録のスポットのそばに便のある停留所があるかを県ごとにまとめました（[docs/gtfs-pipeline.md](./docs/gtfs-pipeline.md)・[docs/gtfs-coverage.md](./docs/gtfs-coverage.md)、#430）
 - 収録のデータを、項目ごとに「どこから来たか」で追えるようにしました（Wikipedia・OpenStreetMap・Wikidata・Yahoo! JAPAN・国土地理院・旅さきの独自データなど）。旅程の Markdown・カレンダー（.ics）・画面には、その旅程が使ったデータの出典が自動で付きます。旅程の JSON と API、スポットの書き出しには、出どころ・ライセンス・書くべき表記をまとめた `license_summary` が入ります。収録を出どころごとに分けた形へ移す道具と手順も用意しました（[docs/data-provenance.md](./docs/data-provenance.md)、#426）
