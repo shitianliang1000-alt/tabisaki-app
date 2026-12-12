@@ -56,6 +56,8 @@ const HELP = `使いかた: tabisaki plan "<希望の文>" [オプション]
 
   tabisaki kb extract --region=<地方|都道府県> [--out=<file>]  地域の知識ベースを切り出す
   tabisaki kb index [--region=…] [--method=tfidf] [--out=…]   似たスポット検索の索引を作る
+  tabisaki kb tags [--region=…] [--tag=<軸:値,…>] [--limit=20] [--output=json]
+                                                      属性タグ（8つの軸）の一覧と、タグでの絞り込み（docs/tags.md）
   tabisaki kb help    自分のユーザーKBを分ける・切り替える・比べる・まとめる・点検する
   tabisaki similar "<スポット名か文>" [--region=…] [--limit=10] [--index=<file>] [--output=json]
 
@@ -97,7 +99,7 @@ const HELP = `使いかた: tabisaki plan "<希望の文>" [オプション]
 sync と voice-plan の設定（合言葉・モデル）は docs/calendar-and-voice.md にあります。
 `;
 
-const OPTIONS = new Set(["from", "days", "date", "start", "back", "transport", "output", "lang", "kb",
+const OPTIONS = new Set(["tag", "from", "days", "date", "start", "back", "transport", "output", "lang", "kb",
   "model", "llm-url", "region", "out", "method", "limit", "index", "caldav-url", "style",
   "threshold", "cloud-url", "base", "target", "search-file", "input",
   "delay", "late", "dwell", "closed", "on", "runs", "seed", "jitter", "provider", "rain", "state", "max-failures"]);
@@ -369,7 +371,7 @@ export async function main(argv, {
     return spotMain(argv, { stdout, stderr });
   }
   // kb extract / kb index（収録の切り出し。下の kbCommand）のほかは、ユーザーKB のコマンドです。
-  if (argv[0] === "kb" && argv[1] !== "extract" && argv[1] !== "index") {
+  if (argv[0] === "kb" && argv[1] !== "extract" && argv[1] !== "index" && argv[1] !== "tags") {
     const { runKb } = await import("./kbuser.mjs");
     return runKb(argv[1] ?? "help", argv.slice(2), { stdout, stderr, stdin, env });
   }
@@ -553,6 +555,44 @@ async function traceInput(opts, { stdout }) {
   return 0;
 }
 
+/** tabisaki kb tags: 属性タグの一覧と絞り込み（Issue #424、packages/core/src/facets.js） */
+async function kbTags(opts, { stdout, stderr }) {
+  const { FACETS, FACET_NAMES, spotFacets, parseFacetQuery, filterByFacets } = await import("../../core/src/facets.js");
+  const { loadSpots } = await import("../../core/kbtools.mjs");
+  const output = opts.output ?? "text";
+  if (!["text", "json"].includes(output)) throw usage("--output は text / json のどちらかです");
+  const limit = opts.limit === undefined ? 20 : Number(opts.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw usage("--limit は 1〜1000 の整数です");
+  const query = opts.tag ? parseFacetQuery(opts.tag) : [];
+  const spots = await loadSpots(opts.region ?? "全国");
+  if (!query.length) {
+    const counts = Object.fromEntries(FACET_NAMES.map((f) => [f, Object.fromEntries(Object.keys(FACETS[f].values).map((v) => [v, 0]))]));
+    for (const s of spots) { const f = spotFacets(s); for (const n of FACET_NAMES) for (const v of f[n]) counts[n][v]++; }
+    if (output === "json") {
+      stdout.write(JSON.stringify({ version: 1, region: opts.region ?? "全国", spots: spots.length, facets: FACETS, counts }, null, 2) + "\n");
+      return 0;
+    }
+    stdout.write(`属性タグ（${opts.region ?? "全国"}・${spots.length}件）。絞り込み: tabisaki kb tags --tag=<軸:値>（例 --tag=activity:bathing,time:autumn）\n`);
+    for (const n of FACET_NAMES) {
+      stdout.write(`\n${n}（${FACETS[n].label}）\n`);
+      for (const [v, label] of Object.entries(FACETS[n].values)) stdout.write(`  ${`${n}:${v}`.padEnd(28)} ${label.padEnd(8)} ${counts[n][v]}件\n`);
+    }
+    return 0;
+  }
+  const hits = filterByFacets(spots, query)
+    .sort((a, b) => (b.fame_score ?? 0) - (a.fame_score ?? 0) || String(a.id).localeCompare(String(b.id)));
+  const shown = hits.slice(0, limit);
+  if (output === "json") {
+    stdout.write(JSON.stringify({ version: 1, region: opts.region ?? "全国", query, total: hits.length,
+      results: shown.map((s) => ({ id: s.id, name: s.name, category: s.category ?? null, prefecture: s.prefecture, facets: spotFacets(s) })) }, null, 2) + "\n");
+    return hits.length ? 0 : 1;
+  }
+  if (!hits.length) { stderr.write("tabisaki: 当てはまるスポットはありません\n"); return 1; }
+  stdout.write(`${query.map((q) => `${q.facet}:${q.value}（${FACETS[q.facet].values[q.value]}）`).join(" かつ ")}: ${hits.length}件${hits.length > limit ? `（上位 ${limit}件）` : ""}\n`);
+  for (const s of shown) stdout.write(`  ${s.name}（${[s.category, s.prefecture].filter(Boolean).join("・")}）\n`);
+  return 0;
+}
+
 /** tabisaki kb extract / kb index / similar（Issue #353） */
 async function kbCommand(cmd, rest, opts, { stdout, stderr }) {
   const kb = await import("../../core/kbtools.mjs");
@@ -576,7 +616,8 @@ async function kbCommand(cmd, rest, opts, { stdout, stderr }) {
       say(`スポット ${index.spots.length}・語 ${index.terms.length}（${index.method}・kb ${index.kbHash}）`);
       return 0;
     }
-    throw usage("tabisaki kb extract か tabisaki kb index を使ってください");
+    if (sub === "tags") return await kbTags(opts, { stdout, stderr });
+    throw usage("tabisaki kb extract・tabisaki kb index・tabisaki kb tags のどれかを使ってください");
   }
   const q = rest.join(" ").trim();
   if (!q) throw usage('探す名前か文を書いてください。例: tabisaki similar "清水寺"');
