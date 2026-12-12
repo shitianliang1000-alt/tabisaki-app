@@ -192,6 +192,11 @@ jobs:
           E2E_OFFLINE: "1"
         run: node tests/e2e/run.mjs
 
+      # 行程プランナーの試作（prototypes/。公開サイトには入れません）。
+      # ファイルを直接開いて、iPad の大きさ・タッチで確かめます。
+      - name: Itinerary planner prototype test
+        run: node tests/e2e/itinerary-planner.mjs prototypes/itinerary-planner.html
+
       # 読める状態かを測ります。薄い灰色の注意書きや、ボタンの中のボタンは、
       # 目で見ているぶんには気づけません。
       - name: Accessibility test
