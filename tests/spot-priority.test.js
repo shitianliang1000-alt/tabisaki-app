@@ -67,10 +67,10 @@ test("埋めた行は確かめた出典と日付が無いと当てない", () =>
   const noSource = rowToPatch({ ...base, fee: "500" });
   assert.equal(noSource.errors.length, 2);
   const ok = rowToPatch({ ...base, open: "9", close: "17", fee: "500", dwell: "60", url: "https://example.jp/",
-    source_url: "https://example.jp/info", checked_at: "2026-12-11", checked_by: "ryo" });
+    source_url: "https://example.jp/info", checked_at: "2026-12-11", checked_by: "owner" });
   assert.deepEqual(ok.patch, {
     open: 9, close: 17, fee: 500, dwell: 60, url: "https://example.jp/",
-    manualCheck: { at: "2026-12-11", source: "https://example.jp/info", by: "ryo", fields: ["open", "close", "fee", "dwell", "url"] },
+    manualCheck: { at: "2026-12-11", source: "https://example.jp/info", by: "owner", fields: ["open", "close", "fee", "dwell", "url"] },
   });
   const bad = rowToPatch({ ...base, open: "17", close: "9", fee: "-1", dwell: "2", source_url: "https://e.jp", checked_at: "2026-12-11" });
   assert.equal(bad.errors.length, 3);
