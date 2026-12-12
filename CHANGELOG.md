@@ -8,7 +8,7 @@
 
 ## まだ版にしていない変更
 
-- スポットの属性タグを8つの軸（すること・場所の性格・時間帯と季節・行きかた・誰と・体の負担・料金・特別）にまとめ、収録の全スポットに付くようにしました。分類・説明文・名前・OpenStreetMap の料金と車いす情報から付けます。`./tabisaki kb tags` で一覧と件数、`--tag=activity:bathing,time:autumn` で絞り込めます。付きかたと誤りの疑いは `node tools/tag_report.mjs` で数えます（[docs/tags.md](./docs/tags.md)、#424）
+- スポットの属性タグを8つの軸（すること・場所の性格・時間帯と季節・行きかた・誰と・体の負担・料金・特別）にまとめ、収録の全スポットに付くようにしました。分類・説明文・名前・OpenStreetMap の料金と車いす情報から付けます。`./tabisaki kb tags` で一覧と件数、`--tag=activity:bathing,time:autumn` で絞り込めます。付きかたと誤りの疑いは `node tools/tag_report.mjs` で数えます。使われていなかった `kb/tags-*.json`（約4MB）と `tools/auto_tag.mjs` は消しました（[docs/tags.md](./docs/tags.md)、#424）
 - 旅程ファイルの検査と書きかたの統一を足しました。`./tabisaki lint trip.yaml` は形のまちがい・時刻の前後・過ぎた日付・休みの日・遠すぎる移動・収録に無い名前などを、まちがい／注意／形に分けて出し（`--strict`・`--output=json`）、`./tabisaki fmt --write trip.yaml` は項目の並び・字下げ・引用を決まった形にします（何度かけても同じ。`--check` は CI 向け）（[docs/journey-as-code.md](./docs/journey-as-code.md)、#364）
 - 歴史的旅程DB を足しました。東海道五十三次の55の節（宿場の位置・日本橋からの道のり・最寄り駅・見どころ・難所）を GeoJSON で持ち、現代の交通でたどるときの区間と日数の目安を出します（`./tabisaki route historical --name=旧東海道 [--geojson=…]`）。研究エージェントの `search_historical_route` も宿場を位置つきで返します。中山道などは同じ形で足せます（[docs/survival-journeys.md](./docs/survival-journeys.md)、#432）
 - 最長片道切符の経路で、ある駅に途中下車して滞在したあと、その日のうちに宿のある町まで生還できるかを判定し、いちばん長く居られる時間も出すようにしました（`./tabisaki route survive --from=稚内 --stop=名寄 --arrive=10:00 --stay=120`）。時刻表（GTFS-JP）を渡すと接続スキャンで厳密に、渡さなければ目安ダイヤで判定し、そう明記します。あわせて、東海道五十三次の宿場を錨にして、現代の鉄道と徒歩で N 日に圧縮した一筆書きの旅程を組めるようにしました（`./tabisaki route tokaido --days=3 --html=tokaido.html`。宿場ごとに本陣跡・関所・一里塚などの見どころを選びます）（[docs/survival-journeys.md](./docs/survival-journeys.md)）

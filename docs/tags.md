@@ -75,8 +75,8 @@
 - **料金・行きかたは手がかりがほとんど無い。** 料金は収録の `fee` か OpenStreetMap にあるものだけ（2.2%）。駅からの近さは収録に無いので「電車で行ける」は付けていません（車が向く分類だけ）
 - 「穴場」は付けません。収録の 9 割が `fame_tier=hidden` で、印にならないためです
 
-## 前からある tools/auto_tag.mjs との関係
+## 前の tools/auto_tag.mjs について
 
-`tools/auto_tag.mjs` は、設計資料の語彙（`temple_visit`・`romantic` など）で `kb/tags-*.json` を書き出す下書きです。
-書き出したファイルはリポジトリに無く、アプリからも使われていません（`tools/build_summaries.mjs`・`tools/area_quality.mjs` が `loadKb` だけを使っています）。
-アプリ・CLI・検索が使うのは facets.js です。auto_tag.mjs を facets.js にまとめるかは別に決めます。
+以前は `tools/auto_tag.mjs` が、設計資料の語彙（`temple_visit`・`romantic` など）で `kb/tags-*.json`（47ファイル・約4MB）を書き出していました。
+アプリ・CLI・検索のどこからも読まれておらず、携帯アプリに入る収録を重くするだけだったので、facets.js にまとめて消しました（#424）。
+収録を読む `loadKb` は `tools/kb_load.mjs` に移しています。
