@@ -235,6 +235,13 @@ export async function createCore({ root = ROOT, providers = {}, plugins = [], us
         note: r.wish, interests: [], transport: r.transport,
         must: request.must ? { spotIds: [...(request.must.spotIds ?? [])], avoidSpotIds: [...(request.must.avoidSpotIds ?? [])] } : undefined,
       });
+      // 案（ゆったり・王道・探索。js/variants.js）を選んだときは、ペースと穴場の混ぜかただけを変えます。
+      if (request.variant !== undefined) {
+        const { VARIANTS } = await import(pathToFileURL(path.join(ROOT, "js", "variants.js")).href);
+        const v = VARIANTS[request.variant];
+        if (!v) throw new CoreError("invalid_input", `案は ${Object.keys(VARIANTS).join(" / ")} のどれかです`);
+        Object.assign(trip, { pace: v.pace, paceChosen: true, hiddenBias: v.hiddenBias });
+      }
       let itinerary;
       const routesBefore = hybrid ? (ai.lastRoute()?.seq ?? 0) : 0;
       try {

@@ -71,6 +71,19 @@ const HELP = `使いかた: tabisaki plan "<希望の文>" [オプション]
                       旅さきが書いた予定を消す（希望を書かなければ、そのカレンダーの分すべて）
   tabisaki voice-plan <録音.wav> [同じオプション] [--yes]
                       手元の whisper.cpp で声を文字にし、確かめてから組む
+  tabisaki chaos "<希望>" [同じオプション] [--delay=20m] [--capsule=<file.html>]
+                      遅延・滞在の延長・急な雨を入れて完遂確率と単一障害点を出し、圏外でも開ける
+                      組み直しの HTML を書く（カオス・テスト。docs/chaos-test.md）
+  tabisaki route tokaido [--days=3] [--html=<file>]   東海道五十三次を N 日に圧縮した一筆書きの旅程
+  tabisaki route survive --stop=<駅> --arrive=HH:MM --stay=<分> [--from=<駅>] [--timetable=<GTFS>]
+                      最長片道の途中下車で、その日のうちに宿のある町へ生還できるか（docs/survival-journeys.md）
+  tabisaki light "<希望>" [同じオプション]   立ち寄りを、順光・夕景で着く順に並べ替える
+  tabisaki light --spot=<名前> [--date=…] [--from=<駅>]  その日の順光の時間・日の入り（docs/helios.md）
+  tabisaki merge --branch="A:<こだわり>" --branch="B:…" [--area=<地域>] [--plan]
+                      同行者のこだわりを、徒歩圏に全員の望みが同居する場所で合流させる
+                      （Git-Merge Travel。tabisaki merge fork でブランチを作る。docs/git-merge-travel.md）
+  tabisaki gap --at=<駅> --min=<分> [--time=HH:MM] [--visited=寺社,…]
+                      空き時間で歩いて往復できる立ち寄り先（隙間時間レーダー。docs/gap-radar.md）
   tabisaki spot help  スポットに別名・営業時間・季節・写真を足す（出典と確認の状態つき）
   tabisaki area help  自分でエリアを決める
   tabisaki help       これを出す
@@ -318,6 +331,39 @@ async function planWith(core, opts, wish, { stderr, local = null }) {
 export async function main(argv, {
   stdout = process.stdout, stderr = process.stderr, stdin = process.stdin, env = process.env,
 } = {}) {
+  if (argv[0] === "route") {
+    const { runRoute } = await import("./route.mjs");
+    return runRoute(argv.slice(1), { stdout, stderr });
+  }
+  if (argv[0] === "light") {
+    const { runLight } = await import("./light.mjs");
+    return runLight(argv.slice(1), {
+      stdout, stderr,
+      core: async () => (await import("../../core/index.mjs")).createCore({ plugins: [] }),
+    });
+  }
+  if (argv[0] === "merge") {
+    const { runMerge } = await import("./merge.mjs");
+    return runMerge(argv.slice(1), {
+      stdout, stderr,
+      core: async () => (await import("../../core/index.mjs")).createCore({ plugins: [] }),
+    });
+  }
+  if (argv[0] === "chaos") {
+    const { runChaos } = await import("./chaos.mjs");
+    return runChaos(argv.slice(1), {
+      stdout, stderr,
+      core: async () => {
+        const coreModule = await import("../../core/index.mjs");
+        const plugins = process.env.TABISAKI_PLUGINS === "0" ? [] : await coreModule.loadPlugins();
+        return coreModule.createCore({ plugins });
+      },
+    });
+  }
+  if (argv[0] === "gap") {
+    const { runGap } = await import("./gap.mjs");
+    return runGap(argv.slice(1), { stdout, stderr });
+  }
   if (argv[0] === "spot" || argv[0] === "area") {
     const { main: spotMain } = await import("./spot.mjs");
     return spotMain(argv, { stdout, stderr });

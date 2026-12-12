@@ -73,6 +73,12 @@ export function parseRatio(text, name) {
  *   closed  休みだったことにするスポット（id か名前）
  *   shiftDays 旅程を丸ごと何日ずらすか（別の日に行ったら、を確かめる）
  *   random  渡すと、移動と立ち寄りの長さを毎回ばらつかせる
+ *   perturb 予定1件ごとに呼ばれ、{extraMin, dwellFactor, outage, skip} を返すと、
+ *           その予定だけに障害を入れます（カオス・テスト。packages/journey/chaos.mjs）。
+ *           extraMin  移動を何分長くするか
+ *           dwellFactor 立ち寄りの長さの倍率
+ *           outage    立ち寄りが成り立たない理由（急な雨で屋外を見送る、など）
+ *           skip      その予定を飛ばす（長さ0。組み直しの試しに使います）
  * @returns {{ok: boolean, days: object[], problems: object[], returnAt: Date|null, deadline: Date, overMin: number}}
  */
 export function simulateOnce(itinerary, request, opts = {}) {
@@ -93,19 +99,33 @@ export function simulateOnce(itinerary, request, opts = {}) {
     clock = new Date(at(items[0].start).getTime() + o.late * MIN);
     const dayDate = at(day.date ?? items[0].start);
 
-    for (const it of items) {
+    items.forEach((it, ii) => {
       const pStart = at(it.start);
       const pEnd = at(it.end);
       const planned = Math.max(0, pEnd - pStart);
       const row = { kind: it.kind, title: it.title, plannedStart: pStart, plannedEnd: pEnd, status: "ok", note: "" };
       const begin = new Date(Math.max(clock.getTime(), pStart.getTime()));
+      const fault = o.perturb ? (o.perturb({ item: it, day: di, index: ii, begin }) ?? {}) : {};
 
-      if (it.kind === "transit") {
+      if (fault.skip) {
+        row.status = "skipped";
+        row.start = begin;
+        row.end = begin;
+        row.note = "飛ばしました";
+      } else if (it.kind === "transit") {
         let f = 1 + o.delay;
         if (o.random) f *= Math.exp(o.random.normal() * o.jitter);
         f = Math.max(0.5, f);
         row.start = begin;
-        row.end = new Date(begin.getTime() + Math.round(planned * f / MIN) * MIN);
+        row.end = new Date(begin.getTime() + Math.round(planned * f / MIN) * MIN + Math.round(fault.extraMin ?? 0) * MIN);
+        if (fault.extraMin) row.note = `${Math.round(fault.extraMin)}分遅れ`;
+      } else if (it.kind === "spot" && fault.outage) {
+        row.status = "outage";
+        row.note = fault.outage;
+        row.start = begin;
+        row.end = begin;
+        problems.push({ kind: "outage", day: di + 1, title: it.title, spotId: it.spotId ?? it.place?.id ?? null,
+          at: begin, estimated: false, message: `${di + 1}日目 ${hm(begin)}「${it.title}」: ${fault.outage}` });
       } else if (it.kind === "spot") {
         const place = it.place ?? {};
         const forced = closedSet.has(String(it.spotId ?? place.id)) || closedSet.has(String(it.title)) || closedSet.has(String(place.name));
@@ -127,7 +147,7 @@ export function simulateOnce(itinerary, request, opts = {}) {
             row.status = "missed";
             row.note = `最終入場 ${hm(last)} を過ぎています`;
           } else {
-            let want = planned * o.dwell;
+            let want = planned * o.dwell * (fault.dwellFactor ?? 1);
             if (o.random) want *= Math.exp(o.random.normal() * o.jitter / 2);
             want = Math.round(want / MIN) * MIN;
             end = new Date(enter.getTime() + want);
@@ -160,7 +180,7 @@ export function simulateOnce(itinerary, request, opts = {}) {
       row.lateMin = mins(row.end - pEnd);
       rows.push(row);
       clock = row.end;
-    }
+    });
     days.push({ n: di + 1, date: dayDate, rows });
   });
 
@@ -281,7 +301,7 @@ export function simulateMany(itinerary, request, opts = {}) {
   return { runs, okRate: ok / runs, returnP50: q(0.5), returnP90: q(0.9), trouble };
 }
 
-const KIND_J = { closed: "休み", missed: "入れない", short: "短い", late_return: "帰りが遅い" };
+const KIND_J = { closed: "休み", missed: "入れない", short: "短い", late_return: "帰りが遅い", outage: "見送り" };
 
 /** 条件を1行にします。 */
 export function describeConditions(o) {

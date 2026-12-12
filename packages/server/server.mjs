@@ -16,6 +16,10 @@
 //   POST /v1/plan   200 {ok:true, plan:{…packages/core の JSON…}, markdown?}
 //                   400 {ok:false, error:{code, message, request_id}}（入力のまちがい）
 //                   401 / 403 / 413 / 415 / 422 / 429 / 503 / 504 / 500
+//   POST /v1/plan?chaos_test=1&compile_fallback=true  旅程に chaos（完遂確率・単一障害点）と capsule（組み直しの分岐）を足す（docs/chaos-test.md）
+//   POST /v1/plan?opt=light  旅程に light（光で並べ替えた順番と、太陽の方位・高さ）を足す（docs/helios.md）
+//   GET  /v1/merge?merge=<A>&with=<B>&area=鎌倉  200 {ok:true, merge:{…}}（docs/git-merge-travel.md）
+//   GET  /v1/gap?at=松本駅&min=43  200 {ok:true, gap:{…隙間時間レーダー…}}（docs/gap-radar.md）
 //   GET  /v1/health 200 {ok:true, version, api, spots}
 //   /plan と /health は前の名前で、同じものを返します。
 
@@ -161,7 +165,7 @@ export async function createServer({
       if (origin && !cors["Access-Control-Allow-Origin"]) return fail(403, "origin_not_allowed", "このページからは呼べません（TABISAKI_ALLOW_ORIGIN）");
 
       const path = url.pathname.replace(/^\/v1(?=\/)/, "");
-      if (req.method === "OPTIONS" && (path === "/plan" || path === "/health")) {
+      if (req.method === "OPTIONS" && (path === "/plan" || path === "/gap" || path === "/merge" || path === "/health")) {
         res.writeHead(204, {
           ...BASE_HEADERS, ...cors, "X-Request-Id": rid,
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -174,8 +178,9 @@ export async function createServer({
         if (req.method !== "GET" && req.method !== "HEAD") return fail(405, "method_not_allowed", "GET で呼んでください", { Allow: "GET" });
         return send(200, { ok: true, version: VERSION, api: API_VERSION, spots: core.kb?.spots?.length ?? null });
       }
-      if (path !== "/plan") return fail(404, "not_found", "あるのは POST /v1/plan と GET /v1/health だけです");
-      if (req.method !== "POST") return fail(405, "method_not_allowed", "POST で送ってください", { Allow: "POST" });
+      if (path !== "/plan" && path !== "/gap" && path !== "/merge") return fail(404, "not_found", "あるのは POST /v1/plan・GET /v1/gap・GET /v1/merge・GET /v1/health だけです");
+      if (path === "/plan" && req.method !== "POST") return fail(405, "method_not_allowed", "POST で送ってください", { Allow: "POST" });
+      if ((path === "/gap" || path === "/merge") && req.method !== "GET") return fail(405, "method_not_allowed", "GET で呼んでください", { Allow: "GET" });
 
       // 2. 回数の上限。鍵を当てようとする試しも、ここで数えて止めます。
       let who = req.socket.remoteAddress ?? "?";
@@ -196,6 +201,42 @@ export async function createServer({
         const m = /^Bearer ([^\s]+)$/.exec(String(req.headers.authorization ?? ""));
         if (!m || !tokenOk(m[1], wanted)) {
           return fail(401, "unauthorized", "Authorization: Bearer <鍵> を付けてください", { "WWW-Authenticate": 'Bearer realm="tabisaki"' });
+        }
+      }
+
+      // Git-Merge Travel（docs/git-merge-travel.md）。?merge=<A>&with=<B>[&with=<C>][&area=鎌倉][&walk=10]
+      if (path === "/merge") {
+        const q = url.searchParams;
+        const tokens = [...q.getAll("merge"), ...q.getAll("with")].slice(0, 6).map((t) => t.slice(0, 600));
+        if (tokens.length < 2) return fail(400, "invalid_input", "merge= と with= で2人ぶん以上のブランチが要ります");
+        try {
+          const { mergeFrom } = await import("../core/merge-travel.mjs");
+          const walk = q.get("walk") === null ? undefined : Number(q.get("walk"));
+          if (walk !== undefined && !(walk >= 3 && walk <= 30)) return fail(400, "invalid_input", "walk は 3〜30 分です");
+          return send(200, { ok: true, merge: await mergeFrom({ tokens, area: q.get("area")?.slice(0, 40) ?? undefined, walkMin: walk }) });
+        } catch (e) {
+          if (e.code === "invalid_input" || e.code === "unknown_place") return fail(400, e.code, e.message);
+          throw e;
+        }
+      }
+      // 隙間時間レーダー（docs/gap-radar.md）。組むのではなく引くだけなので、同時の本数は数えません。
+      if (path === "/gap") {
+        const q = url.searchParams;
+        if (!q.get("at") || !q.get("min")) return fail(400, "invalid_input", "at と min が要ります（例: /v1/gap?at=松本駅&min=43）");
+        const num = (k) => (q.get(k) === null ? undefined : Number(q.get(k)));
+        try {
+          const { gapFrom } = await import("../core/gap.mjs");
+          const result = await gapFrom(q.get("at").slice(0, 100), {
+            minutes: num("min"), margin: num("margin"), walkKmh: num("walk"), limit: num("limit"),
+            time: q.get("time") ?? undefined, date: q.get("date") ?? undefined,
+            visited: (q.get("visited") ?? "").split(/[,、]/).filter(Boolean).slice(0, 20),
+            hidden: q.get("hidden") === "1",
+          });
+          return send(200, { ok: true, gap: result });
+        } catch (e) {
+          if (e.code === "bad_request") return fail(400, "invalid_input", e.message);
+          if (e.code === "not_found") return fail(404, "unknown_place", e.message);
+          throw e;
         }
       }
 
@@ -229,6 +270,18 @@ export async function createServer({
         ]);
         const out = { ok: true, plan: JSON.parse(lib.toJson(result)) };
         if (body.markdown === true) out.markdown = lib.toMarkdown(result, { lang: body.lang });
+        // カオス・テストと圏外カプセル（docs/chaos-test.md）。?chaos_test=1&compile_fallback=true
+        const flag = (k) => ["1", "true"].includes(url.searchParams.get(k) ?? "");
+        // 順光ルーティング（docs/helios.md）。?opt=light
+        if (url.searchParams.get("opt") === "light") {
+          const { optimizeLight } = await import("../core/src/helios.js");
+          out.light = optimizeLight(result.itinerary, result.request);
+        }
+        if (flag("chaos_test") || flag("compile_fallback")) {
+          const chaos = await import("../journey/chaos.mjs");
+          if (flag("chaos_test")) out.chaos = chaos.chaosTest(result.itinerary, result.request);
+          if (flag("compile_fallback")) out.capsule = chaos.compileFallback(result.itinerary, result.request, { candidates: core.kb?.spots ?? [] });
+        }
         return send(200, out);
       } finally {
         clearTimeout(timer);

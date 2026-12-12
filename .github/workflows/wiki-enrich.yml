@@ -1,0 +1,51 @@
+name: Wikipedia enrich
+
+# スポットの説明文・写真・座標・記事のリンクを、日本語版ウィキペディアからまとめて取ります
+# （tools/enrich_wikipedia.mjs、Issue #422）。手で走らせるだけです
+# （Actions → Wikipedia enrich → Run workflow）。
+# 結果は data/wiki-enrich/ の添付（wiki-enrich）と、実行のまとめ欄（Summary）に出ます。
+# リポジトリには書き込みません。中身を見てから、取り込むかを人が決めます。
+# 途中経過（enrich-progress）も添付するので、時間切れで止まったら、それを
+# data/wikipedia/enrich-progress.jsonl に置いて手元で続きから走らせられます。
+on:
+  workflow_dispatch:
+    inputs:
+      pref:
+        description: "県だけに絞る（例: jp20。空なら全国）"
+        required: false
+        default: ""
+      limit:
+        description: "取る記事の数の上限（空なら全部）"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  enrich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Enrich
+        env:
+          PREF: ${{ inputs.pref }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          args=()
+          [ -n "$PREF" ] && args+=("--pref=$PREF")
+          [ -n "$LIMIT" ] && args+=("--limit=$LIMIT")
+          node tools/enrich_wikipedia.mjs "${args[@]}" | tail -20
+          node -e 'const r=require("./data/wiki-enrich/report.json");console.log("## 充実率\n");for(const[k,v]of Object.entries(r.rates))console.log(`- ${k}: ${v}%`);console.log("\n## 取れなかった理由\n");for(const v of Object.values(r.reasons))console.log(`- ${v.label}: ${v.count}`)' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wiki-enrich
+          path: |
+            data/wiki-enrich/
+            data/wikipedia/enrich-progress.jsonl
+          if-no-files-found: ignore
