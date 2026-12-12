@@ -19,6 +19,9 @@ bash training/pipeline.sh          # GPU の機械で。全部の段を順に
 | 5 | 合否 | `training/eval_gate.mjs`（`training/baseline.json`） | `gate.md`（不合格なら終了コード 1） |
 | 6 | 配る | `training/publish_hf.py`（既定は見るだけ。`--push` で上げる） | Hugging Face Hub のリポジトリ |
 
+モデルの差し替え（`CONFIG=training/configs/gemma4-26b-a4b.json`）、GPU の要らないドライラン（`DRY_RUN=1`）、
+観光地の特徴を学ばせる指示（`tools/spot_features.mjs`）は [training/README.md](../training/README.md) にまとめてあります。
+
 **いちばん楽なのは Colab です。** [notebooks/train-lora.ipynb](../notebooks/train-lora.ipynb) を開き、
 GPU を選んで「すべてのセルを実行」を押すと、学習の前の採点から合否まで回り、貼り付ける結果が出ます。
 
@@ -74,6 +77,9 @@ Gemma 4 の `<|turn>model` のような目印を決め打ちしないので、�
 
 `tools/model_eval.mjs` の4つの点を、`training/baseline.json` の下限と比べます。学習の前の採点
 （`BASE_EVAL=runs/base-eval.json`）を渡すと、学習で 0.02 より大きく下がった点も不合格にします。
+
+観光地の特徴についての4つの点（feature.match・feature.category・feature.grounded・feature.indoor）も同じように比べます。
+中身は [training/README.md](../training/README.md) の「採点」です。
 
 | 点 | 下限（仮） | 見ること |
 | --- | ---: | --- |

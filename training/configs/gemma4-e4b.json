@@ -1,0 +1,7 @@
+{
+  "_": "E2B より賢く、まだ手元の PC でも動く大きさ。Colab の L4 で回る",
+  "model": "e4b",
+  "lora": {"r": 64, "alpha": 64, "dropout": 0.0},
+  "train": {"lr": 2e-4, "batch": 1, "grad_accum": 8, "epochs": 1, "max_len": 2048, "load_4bit": false, "seed": 3407},
+  "export_args": ""
+}

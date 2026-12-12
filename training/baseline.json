@@ -4,7 +4,11 @@
     "fact.prefecture": 0.9,
     "fact.grounded": 0.85,
     "unknown.refused": 0.8,
-    "list.known": 0.7
+    "list.known": 0.7,
+    "feature.match": 0.7,
+    "feature.category": 0.8,
+    "feature.grounded": 0.85,
+    "feature.indoor": 0.7
   },
   "tolerance": 0.02,
   "maxErrorRate": 0.05,
