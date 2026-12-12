@@ -103,7 +103,7 @@ const OPTIONS = new Set(["from", "days", "date", "start", "back", "transport", "
   "delay", "late", "dwell", "closed", "on", "runs", "seed", "jitter", "provider", "rain", "state", "max-failures"]);
 // 値を取らないもの。
 const FLAGS = new Set(["help", "version", "local", "hybrid", "pull", "dry-run", "yes", "remove", "research",
-  "weather-check", "apply", "quiet", "strict"]);
+  "weather-check", "apply", "quiet", "strict", "write", "check", "no-kb", "drop-comments"]);
 // 旅程を組むコマンド。
 const COMMANDS = new Set(["plan", "tui", "sync", "voice-plan", "trace"]);
 // まだ無いもの（docs/roadmap.md）。黙って無視せず、無いと言います。

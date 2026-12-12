@@ -242,9 +242,12 @@ export function parseYaml(text) {
 const PLAIN = /^[^\s\-?:,[\]{}#&*!|>'"%@`0-9+.~][^#]*$/;
 const RESERVED = /^(?:true|false|null|yes|no|on|off|y|n)$/i;
 
-/** 文字列を、読み戻して同じになる形で書きます（引用は要るときだけ）。 */
+/**
+ * 文字列を、読み戻して同じになる形で書きます（引用は要るときだけ）。
+ * [a, b] の短い並びの中にも置くので、「,」「[」「]」「{」「}」と引用符を含むものも引用します。
+ */
 export function quote(s) {
-  if (s === "" || !PLAIN.test(s) || RESERVED.test(s) || /:(\s|$)|\s#|\s$/.test(s) || /[\n\t\\"]/.test(s)) {
+  if (s === "" || !PLAIN.test(s) || RESERVED.test(s) || /:(\s|$)|\s#|\s$/.test(s) || /[\n\t\\"',[\]{}]/.test(s)) {
     return JSON.stringify(s).replace(/\\u([0-9a-f]{4})/g, (m, h) => (parseInt(h, 16) < 0x20 ? m : String.fromCharCode(parseInt(h, 16))));
   }
   return s;
