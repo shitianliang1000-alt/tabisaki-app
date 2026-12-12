@@ -86,7 +86,7 @@ r.research.quest.supplements; // [{need: "rental"|"lodging", place, found, sourc
 |---|---|---|---|
 | 10 | `search_spots` | 収録のスポットを語で探す（県で絞れる） | 収録が無い |
 | 20 | `search_special_journey` | 最長片道切符・日本一周などの名のある旅と、特殊な旅の形（`special`） | |
-| 25 | `search_historical_route` | 東海道五十三次・中山道・一桁国道の沿う街（ほかの街道はここに足す） | |
+| 25 | `search_historical_route` | 東海道五十三次・中山道・一桁国道の沿う街。東海道は宿場（位置・道のり・最寄り駅・見どころ）と現代の交通の目安も（歴史的旅程DB、[survival-journeys.md](./survival-journeys.md#歴史的旅程dbpackagescoresrchistoricaljs432)。ほかの街道はそこに足す） | |
 | 30 | `calculate_route` | 回る順を、移動が短くなるように並べる（最近傍＋2-opt） | 収録が無い |
 | 40 | `search_transit` | 2地点の経路（経路の取り口。引けなければ距離からの目安） | |
 | 50 | `search_weather` | 天気予報（天気の取り口。既定は Open-Meteo） | 天気が `off` |
