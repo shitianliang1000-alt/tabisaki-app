@@ -1,11 +1,10 @@
-// Phase 1 データ基盤ツール群のテスト（Issue #421 / #424 / #425 / #426 / #428）。
+// Phase 1 データ基盤ツール群のテスト（Issue #421 / #425 / #426 / #428）。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stampSpots, countMissing, dateToMs } from "../tools/stamp_fetched_at.mjs";
-import { tagsForSpot, buildTags, TAXONOMY } from "../tools/auto_tag.mjs";
 import { buildSummaries, BLOCKS } from "../tools/build_summaries.mjs";
 import { buildAttribution, validateAttribution } from "../tools/build_attribution.mjs";
 import { analyzeAreaQuality, mismatchOf } from "../tools/area_quality.mjs";
@@ -41,45 +40,7 @@ test("実 kb の全スポットに fetchedAt が付与されている（#421 の
   assert.equal(missing, 0, `fetchedAt 未付与が ${missing} 件残っています`);
 });
 
-// ---------- #424 自動タグ ----------
-test("tagsForSpot はカテゴリと名前から根拠のあるタグを付ける", () => {
-  const onsen = tagsForSpot(
-    { name: "草津温泉 湯畑", category: "温泉", genres: ["onsen"], open: 0, close: 24, description: "日本三名泉のひとつ" },
-    { station: "長野原草津口駅" });
-  assert.ok(onsen.activity.includes("onsen"));
-  assert.ok(onsen.transport.includes("train_accessible"));
-  assert.ok(onsen.audience.includes("couple_friendly"));
-  assert.ok(onsen.time.includes("day_and_night"));
-
-  const zoo = tagsForSpot({ name: "上野動物園", category: "動物園", genres: [], description: "" }, null);
-  assert.ok(zoo.activity.includes("zoo"));
-  assert.ok(zoo.audience.includes("family_friendly"));
-});
-
-test("付与されるタグは §3.4 のタクソノミーの範囲内だけ", () => {
-  const spots = [
-    { id: "1", name: "某寺", category: "寺院", genres: ["history"], regionId: "r", description: "静かな境内" },
-    { id: "2", name: "夜景タワー", category: "展望台", genres: [], regionId: "r", open: 10, close: 22, description: "" },
-  ];
-  const tags = buildTags([{ id: "r", name: "どこか", station: "駅" }], spots);
-  for (const t of Object.values(tags)) {
-    for (const [axis, vals] of Object.entries(t)) {
-      for (const v of vals) assert.ok(TAXONOMY[axis].includes(v), `${axis}:${v} はタクソノミー外`);
-    }
-  }
-});
-
-test("kb/tags-*.json がシャード単位で生成されていて大半のスポットを覆う", () => {
-  const files = readdirSync(path.join(ROOT, "kb")).filter((f) => /^tags-jp\d+-.+\.json$/.test(f));
-  assert.equal(files.length, 47, "タグのシャードは47ファイルのはず");
-  let total = 0;
-  for (const f of files) {
-    const data = JSON.parse(readFileSync(path.join(ROOT, "kb", f), "utf8"));
-    assert.ok(data.license, `${f} にライセンス情報がありません`);
-    total += Object.keys(data.tags).length;
-  }
-  assert.ok(total > 30000, `タグ付与総数が想定外: ${total}`);
-});
+// #424 の属性タグは packages/core/src/facets.js に移しました（tests/facets.test.js）。
 
 // ---------- #425 階層要約 ----------
 test("buildSummaries は層1〜層3を実データから作る", () => {

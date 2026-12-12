@@ -5,14 +5,18 @@
 //   build・narrate  0 = できた、1 = 組めなかった、2 = ファイルのまちがい
 //   test            0 = 条件をすべて守っている、1 = 守れていない条件がある、2 = ファイルのまちがい
 //   diff            0 = 違いなし、1 = 違いあり、2 = ファイルのまちがい（diff コマンドと同じ）
+//   lint            0 = まちがい無し（注意だけ・形だけは 0。--strict なら 1）、1 = まちがいがある、2 = ファイルが無い・使いかたのまちがい
+//   fmt             0 = できた（--check は「直すところ無し」）、1 = --check で直すところがある、2 = 読めない・注釈が消える
 
 import { readFile, writeFile, access } from "node:fs/promises";
 import path from "node:path";
-import { loadJourney, buildJourney, checkJourney, diffJourneys, narrate, JourneyError, STYLES, FORMATS } from "./index.mjs";
+import { loadJourney, buildJourney, checkJourney, diffJourneys, narrate, JourneyError, STYLES, FORMATS, findSpot, lineOf } from "./index.mjs";
 import { simulateOnce, simulateMany, slack, checkMoves, parseRatio, describeConditions, simulationText, simulationJson, SIM_DEFAULTS, SIM_LIMITS } from "./simulate.mjs";
+import { lintJourney, lintText, formatJourney, LINT_RULES } from "./lint.mjs";
+import { YamlError } from "./yaml.mjs";
 import { useWeather, weatherReplan, replannedYaml, outPathFor, loadState, saveState, decide, replanText, replanJson, WEATHER_PROVIDERS } from "./replan.mjs";
 
-export const JOURNEY_COMMANDS = ["build", "test", "diff", "narrate", "simulate", "replan"];
+export const JOURNEY_COMMANDS = ["build", "test", "diff", "narrate", "simulate", "replan", "lint", "fmt"];
 
 export const JOURNEY_HELP = `旅程ファイル（YAML）を使うコマンド（書きかたは docs/journey-as-code.md）:
 
@@ -24,6 +28,10 @@ export const JOURNEY_HELP = `旅程ファイル（YAML）を使うコマンド�
       [--dwell=1.2] [--closed=<スポット>,…] [--on=<日付>] [--runs=200 --seed=1 --jitter=15%] [--output=text|json]
   tabisaki replan [trip.yaml] --weather-check                予報を見て、雨なら屋内に入れ替えた案を出す
       [--provider=${WEATHER_PROVIDERS.join("|")}] [--apply [--out=<ファイル>]] [--quiet] [--state=<ファイル>] [--strict] [--output=text|json]
+  tabisaki lint <trip.yaml>…                                 組む前に検査する（まちがい・注意・形）
+      [--strict]（注意・形も 1 で終わる） [--no-kb]（収録と照らさない） [--output=text|json]
+  tabisaki fmt <trip.yaml>…                                  決まった形に書き直す（何度かけても同じ）
+      [--write]（ファイルを書き換える） [--check]（直すところがあれば 1） [--drop-comments]
 
   見本: examples/trips/hakone.yaml
 `;
@@ -57,11 +65,18 @@ export async function runJourney(cmd, files, opts, { stdout, stderr, core, forma
     diff: new Set(),
     narrate: new Set(["style"]),
     simulate: new Set(["delay", "late", "dwell", "closed", "on", "runs", "seed", "jitter", "output"]),
+    lint: new Set(["strict", "no-kb", "output"]),
+    fmt: new Set(["write", "check", "drop-comments"]),
     replan: new Set(["weather-check", "provider", "rain", "apply", "out", "quiet", "state", "strict", "max-failures", "output"]),
   }[cmd];
   for (const key of Object.keys(opts)) {
     if (["help", "version"].includes(key)) continue;
     if (!allowedOptions?.has(key)) throw usage(`tabisaki ${cmd} では --${key} は使えません`);
+  }
+  if (cmd === "lint" || cmd === "fmt") {
+    if (!files.length) throw usage(`旅程ファイルを書いてください。例: tabisaki ${cmd} examples/trips/hakone.yaml`);
+    const list = await Promise.all(files.map(resolveFile));
+    return cmd === "lint" ? runLint(list, opts, { stdout, stderr, core }) : runFmt(list, opts, { stdout, stderr });
   }
   // replan は、ファイルを書かなければ ./trip.yaml を見ます（cron に1行で書けるように）。
   if (cmd === "replan" && !files.length) files = ["trip.yaml"];
@@ -236,4 +251,56 @@ async function runReplan(file, shown, opts, { stdout, stderr, core, format }) {
   if (fmt === "json") stdout.write(replanJson(view));
   else if (d.notify || !opts.quiet) stdout.write(opts.quiet && d.code === 0 && !d.notify ? "" : replanText(view));
   return d.code;
+}
+
+async function readText(file) {
+  try {
+    return await readFile(file, "utf8");
+  } catch (e) {
+    throw new JourneyError(file, [{ path: "", message: e.code === "ENOENT" ? "ファイルがありません" : `読めません（${e.code ?? e.message}）` }]);
+  }
+}
+
+async function runLint(files, opts, { stdout, core }) {
+  const fmt = opts.output ?? "text";
+  if (!["text", "json"].includes(fmt)) throw usage("--output は text / json のどちらかです");
+  let kb = null;
+  if (!opts["no-kb"]) kb = (await core()).kb;
+  const results = [];
+  for (const file of files) {
+    const text = await readText(file);
+    results.push({ file, ...lintJourney(text, { kb, findSpot, lineOf }) });
+  }
+  if (fmt === "json") stdout.write(JSON.stringify({ rules: LINT_RULES, files: results }, null, 2) + "\n");
+  else for (const r of results) stdout.write(lintText(r.file, r));
+  const bad = results.some((r) => r.errors > 0 || (opts.strict && r.problems.length > 0));
+  return bad ? 1 : 0;
+}
+
+async function runFmt(files, opts, { stdout, stderr }) {
+  if (opts.write && opts.check) throw usage("--write と --check は一緒に使えません");
+  if (!opts.write && !opts.check && files.length > 1) throw usage("ファイルを2つ以上書くときは --write か --check を付けてください");
+  let code = 0;
+  for (const file of files) {
+    const text = await readText(file);
+    let r;
+    try {
+      r = formatJourney(text);
+    } catch (e) {
+      if (e instanceof YamlError) throw new JourneyError(file, [{ path: "", message: e.reason, line: e.line }]);
+      throw e;
+    }
+    if (opts.check) {
+      if (r.changed) { stdout.write(`${file}: 形が違います（tabisaki fmt --write ${file}）\n`); code = Math.max(code, 1); }
+      continue;
+    }
+    if (r.droppedComments && !opts["drop-comments"]) {
+      stderr.write(`${file}: 本文に注釈が ${r.droppedComments}行あり、書き直すと消えます。消してよければ --drop-comments を付けてください（先頭の注釈は残ります）\n`);
+      code = 2;
+      continue;
+    }
+    if (!opts.write) { stdout.write(r.text); continue; }
+    if (r.changed) { await writeFile(file, r.text); stdout.write(`${file}: 書き直しました\n`); }
+  }
+  return code;
 }

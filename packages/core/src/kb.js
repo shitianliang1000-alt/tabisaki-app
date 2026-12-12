@@ -12,6 +12,7 @@ import { drivingAppeal } from "./touring.js";
 import { accessAppeal } from "./access.js";
 import { purposeAppeal } from "./purpose.js";
 import { TAGS, spotTags } from "./tags.js";
+import { filterByFacets } from "./facets.js";
 import { genresForCategory } from "./feasibility.js";
 import { betterOf, dedupeSpots, samePoint, sameThing } from "./dedupe.js";
 import { whyNotASpot } from "./notaspot.js";
@@ -651,8 +652,10 @@ const FIELD_WEIGHT = {
 
 export function searchSpotsByKeyword(kb, keywords,
   { limit = 260, hiddenBias = 0, touring = false, companions = [],
-    purposes = [] } = {}) {
+    purposes = [], facets = [] } = {}) {
   const terms = (keywords ?? []).map((k) => String(k).trim()).filter(Boolean);
+  // 属性タグでの絞り込み（facets.js の parseFacetQuery の形。すべてに当たるものだけ）。#424
+  const pool = facets?.length ? filterByFacets(kb.spots, facets) : kb.spots;
   // 語が無いときは、知名度の高い順に返します。
   //
   // 読み込んだ順の先頭を返していたので、県の並び（北海道から）がそのまま
@@ -664,7 +667,7 @@ export function searchSpotsByKeyword(kb, keywords,
   // 「デート」は目的に回るため）。知名度だけで並べると、目的がどこにも
   // 効きません。
   if (!terms.length) {
-    return kb.spots
+    return pool
       .map((spot, i) => {
         const bonus = purposeBonus(spot, purposes);
         return { spot, i, bonus, key: (spot.fame_score ?? 50) / 100 + 2 * bonus };
@@ -676,7 +679,7 @@ export function searchSpotsByKeyword(kb, keywords,
   // （packages/core/src/tags.js。分類は「寺院」でも、紅葉の名所は紅葉で探せるように）。
   const tagOf = new Map(terms.map((t) => [t, TAG_BY_LABEL.get(t)]).filter(([, id]) => id));
   const out = [];
-  for (const spot of kb.spots) {
+  for (const spot of pool) {
     let score = 0;
     let tags = null;
     for (const t of terms) {
