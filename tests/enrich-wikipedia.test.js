@@ -8,8 +8,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import {
-  crawl, fetchPages, freeLicense, isAreaArticle, readProgress, recordFor, summarize,
-  tidyExtract, titleFor, writeOutputs,
+  confirmLink, crawl, fetchPages, freeLicense, isAreaArticle, nameCore, pickGeoTitle, readLinks, readProgress,
+  recordFor, resolveLinks, sameName, summarize, tidyExtract, titleFor, wikidataOf, writeOutputs,
 } from "../tools/enrich_wikipedia.mjs";
 
 const PAGES = {
@@ -69,13 +69,90 @@ const SPOTS = [
 ];
 const VERIFICATION = {
   k4: { status: "name_match_high", wikiTitle: "石の教会" },
-  k6: { status: "name_match_medium", wikiTitle: "何かの店" },
+  k6: { status: "not_found_web" },
 };
 
 test("記事名は wikipedia 欄を先に、無ければ確かに結び付いた実在確認の記事を使う", () => {
   assert.deepEqual(titleFor(SPOTS[0], VERIFICATION), { title: "雲場池", via: "wikipedia" });
   assert.deepEqual(titleFor(SPOTS[2], VERIFICATION), { title: "石の教会", via: "verification:name_match_high" });
-  assert.equal(titleFor(SPOTS[4], VERIFICATION), null, "名前が似ているだけ（medium）は使わない");
+  assert.equal(titleFor(SPOTS[4], VERIFICATION), null);
+  // 名前が似ているだけ（medium・low）は「候補」。座標と名前で確かめてから使う
+  assert.deepEqual(titleFor({ id: "m" }, { m: { status: "name_match_medium", wikiTitle: "何かの店" } }),
+    { title: "何かの店", via: "candidate:name_match_medium", confirm: { maxM: 500, name: true } });
+  assert.equal(titleFor({ id: "m" }, { m: { status: "name_match_low", wikiTitle: "x" } }).confirm.maxM, 200);
+});
+
+test("Wikidata の項目と geosearch の結果も記事名に使う（#422）", () => {
+  const links = { wd: new Map([["Q1", "白糸の滝 (静岡県)"]]), geo: new Map([["g1", "小さな滝"], ["g2", null]]) };
+  assert.equal(wikidataOf({ id: "wd-Q1" }), "Q1");
+  assert.equal(wikidataOf({ id: "x" }, { wikidata: "Q9" }), "Q9");
+  assert.equal(wikidataOf({ id: "x" }), null);
+  assert.deepEqual(titleFor({ id: "wd-Q1" }, {}, links), { title: "白糸の滝 (静岡県)", via: "wikidata" });
+  assert.deepEqual(titleFor({ id: "g1" }, {}, links), { title: "小さな滝", via: "geosearch", confirm: { maxM: 300, name: true } });
+  assert.equal(titleFor({ id: "g2" }, {}, links), null);
+});
+
+test("名前の比べかた：括弧の注記・空白・記号・全角半角はならす", () => {
+  assert.equal(nameCore("白糸の滝 (静岡県)"), "白糸の滝");
+  assert.equal(nameCore("ＡＢＣ　タワー"), "abcタワー");
+  assert.equal(sameName("清水寺", "清水寺 (京都市)"), true);
+  assert.equal(sameName("宗谷岬", "宗谷岬公園"), true, "3字以内の足し算は同じとみる");
+  assert.equal(sameName("宗谷岬", "宗谷岬灯台記念館"), false);
+  assert.equal(sameName("滝", "白糸の滝"), false);
+  assert.equal(sameName("橋本家", "りんご"), false);
+});
+
+test("候補の記事は、近くて名前が合うときだけ使う", () => {
+  const spot = { name: "雲場池", lat: 36.3478, lng: 138.6236 };
+  const link = { title: "雲場池", via: "candidate:name_match_medium", confirm: { maxM: 500, name: true } };
+  assert.equal(confirmLink(spot, link, { title: "雲場池", lat: 36.348, lng: 138.624 }), true);
+  assert.equal(confirmLink(spot, link, { title: "雲場池", lat: 36.36, lng: 138.624 }), false, "1km 以上離れている");
+  assert.equal(confirmLink(spot, link, { title: "軽井沢町", lat: 36.348, lng: 138.624 }), false, "名前が違う");
+  assert.equal(confirmLink(spot, link, { title: "雲場池", lat: null }), false, "座標が無ければ確かめられない");
+  assert.equal(confirmLink(spot, { title: "雲場池" }, { title: "x", lat: null }), true, "確かめの要らない結び付き");
+  const rec = recordFor(spot, link, { title: "雲場池", lat: 37, lng: 139, url: "u" }, null, "2026-12-13");
+  assert.deepEqual(rec.reasons, ["candidate_rejected"]);
+  assert.equal(pickGeoTitle(spot, [{ title: "軽井沢町", dist: 10 }, { title: "雲場池 (軽井沢町)", dist: 80 },
+    { title: "雲場池", dist: 20 }]), "雲場池");
+  assert.equal(pickGeoTitle(spot, [{ title: "矢ケ崎公園", dist: 5 }]), null);
+});
+
+test("Wikidata と近くの記事を引き、途中経過を残して続きから（#422）", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "wiki-links-"));
+  const linkFile = path.join(dir, "links.jsonl");
+  const calls = [];
+  const fetchImpl = async (url) => {
+    const u = new URL(url);
+    calls.push(u);
+    if (u.host === "www.wikidata.org") {
+      const entities = {};
+      for (const q of u.searchParams.get("ids").split("|")) {
+        entities[q] = q === "Q10" ? { sitelinks: { jawiki: { title: "タウシュベツ川橋梁" } } } : { sitelinks: {} };
+      }
+      return { ok: true, status: 200, json: async () => ({ entities }) };
+    }
+    const geosearch = u.searchParams.get("gscoord").startsWith("35|")
+      ? [{ title: "東大寺", dist: 40 }, { title: "名もない寺", dist: 12 }] : [];
+    return { ok: true, status: 200, json: async () => ({ query: { geosearch } }) };
+  };
+  const spots = [
+    { id: "wd-Q10", name: "タウシュベツ橋", lat: 43.4, lng: 143.2 },
+    { id: "wd-Q11", name: "どこか", lat: 43.5, lng: 143.2 },
+    { id: "s1", name: "名もない寺", lat: 35.0, lng: 135.8 },
+    { id: "s2", name: "ひとけのない丘", lat: 36.0, lng: 136.0 },
+  ];
+  const links = await resolveLinks(spots, {}, { linkFile, fetchImpl, delayMs: 0, geo: true });
+  assert.equal(links.wd.get("Q10"), "タウシュベツ川橋梁");
+  assert.equal(links.wd.get("Q11"), null);
+  assert.equal(links.geo.get("s1"), "名もない寺");
+  assert.equal(links.geo.get("s2"), null);
+  assert.equal(links.geo.has("wd-Q10"), false, "Wikidata で見つかったものは近くを探さない");
+  assert.equal(calls.filter((u) => u.host === "www.wikidata.org").length, 1, "50件までは1回で");
+  const again = readLinks(linkFile);
+  assert.equal(again.geo.get("s1"), "名もない寺");
+  calls.length = 0;
+  await resolveLinks(spots, {}, { links: again, linkFile, fetchImpl, delayMs: 0, geo: true });
+  assert.equal(calls.length, 0, "引いたものは聞き直さない");
 });
 
 test("説明文は改行を詰め、長ければ文の切れ目で切る", () => {

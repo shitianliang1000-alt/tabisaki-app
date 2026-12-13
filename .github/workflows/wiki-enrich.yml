@@ -18,6 +18,11 @@ on:
         description: "取る記事の数の上限（空なら全部）"
         required: false
         default: ""
+      geo:
+        description: "記事の無いスポットを、座標のまわりの記事から探す（1件1往復。全国で2〜3時間）"
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: read
@@ -35,10 +40,12 @@ jobs:
         env:
           PREF: ${{ inputs.pref }}
           LIMIT: ${{ inputs.limit }}
+          GEO: ${{ inputs.geo }}
         run: |
           args=()
           [ -n "$PREF" ] && args+=("--pref=$PREF")
           [ -n "$LIMIT" ] && args+=("--limit=$LIMIT")
+          [ "$GEO" = "true" ] && args+=("--geo" "--geo-delay=300")
           node tools/enrich_wikipedia.mjs "${args[@]}" | tail -20
           node -e 'const r=require("./data/wiki-enrich/report.json");console.log("## 充実率\n");for(const[k,v]of Object.entries(r.rates))console.log(`- ${k}: ${v}%`);console.log("\n## 取れなかった理由\n");for(const v of Object.values(r.reasons))console.log(`- ${v.label}: ${v.count}`)' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -48,4 +55,5 @@ jobs:
           path: |
             data/wiki-enrich/
             data/wikipedia/enrich-progress.jsonl
+            data/wikipedia/link-progress.jsonl
           if-no-files-found: ignore

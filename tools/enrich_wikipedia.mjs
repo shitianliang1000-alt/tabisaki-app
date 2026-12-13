@@ -6,6 +6,7 @@
 //     node tools/enrich_wikipedia.mjs --pref=jp20     # 長野県だけ
 //     node tools/enrich_wikipedia.mjs --limit=200     # 試しに200記事だけ
 //     node tools/enrich_wikipedia.mjs --report        # 通信せず、手元の結果から集計だけ
+//     node tools/enrich_wikipedia.mjs --geo --geo-delay=300   # 記事の無いスポットを座標のまわりから探す
 //
 // **この道具は通信します。** 取るのは ja.wikipedia.org と commons.wikimedia.org だけで、
 // 要求は1本ずつ、間に既定1秒（--delay=ミリ秒）を空け、maxlag=5 を付けます。
@@ -15,7 +16,14 @@
 //   1. スポットの `wikipedia` 欄（記事名）
 //   2. それが無ければ、実在確認（kb/verification-*.json）で記事と確かに結び付いたもの
 //      （verified・verified_manual・name_match_high）の wikiTitle
-//   名前が似ているだけ（name_match_medium・low）の記事は使いません。別物の説明を付けないためです。
+//   3. 名前が似ているだけ（name_match_medium・low）の記事は「候補」として取り、記事の座標が
+//      スポットから近く（medium 500m・low 200m 以内）、名前も合うときだけ使います
+//   4. スポットに Wikidata の項目（wd-Q… の id・実在確認の wikidata）があれば、その項目の
+//      日本語版の記事（sitelink）。同じものを指すので、名前は見ません
+//   5. まだ無ければ（--geo）、スポットの座標から300m以内の記事を探し（list=geosearch）、
+//      名前が同じもの（括弧の注記は除いて比べる）だけを使います
+//   別物の説明を付けないため、3〜5 で確かめられなかったものは使いません（理由 candidate_rejected）。
+//   4・5 の結果は data/wikipedia/link-progress.jsonl に残し、次の実行では聞き直しません。
 //
 // 何を取るか（1記事につき）
 //   ・冒頭の説明文（プレーンテキスト、最大600字）
@@ -45,6 +53,7 @@ import { haversineM, loadAllSpots } from "./verify_spots.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WIKI_API = "https://ja.wikipedia.org/w/api.php";
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
+const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
 const UA = "tabisaki-kb-enricher/1.0 (https://github.com/shitianliang1000-alt/tabisaki-app; Issue #422)";
 
 export const TEXT_LICENSE = "CC BY-SA 4.0";
@@ -53,6 +62,10 @@ export const EXTRACT_CHARS = 600;
 export const TITLE_BATCH = 20;      // TextExtracts は冒頭だけでも1回20記事まで
 export const FILE_BATCH = 50;
 export const LINKED_STATUSES = new Set(["verified", "verified_manual", "name_match_high"]);
+// 名前が似ているだけの記事を使ってよい、記事の座標とスポットの離れ（m）。
+export const CANDIDATE_NEAR_M = { name_match_medium: 500, name_match_low: 200 };
+export const GEO_RADIUS_M = 300;
+export const WIKIDATA_BATCH = 50;
 
 // 取れなかった理由（report.json の reasons）。
 export const REASONS = {
@@ -65,6 +78,7 @@ export const REASONS = {
   no_image: "記事に代表写真が無い",
   image_not_free: "代表写真のライセンスが使えない（NC・ND・不明）",
   not_fetched: "まだ取っていない（通信の失敗も含む。再実行で続きから取ります）",
+  candidate_rejected: "候補の記事が遠い・名前が合わない（別物とみて使わない）",
 };
 
 const OK_LICENSE = /^(CC0|Public domain|PD|CC BY(-SA)?( [0-9.]+)?)/i;
@@ -99,12 +113,67 @@ export function freeLicense(name) {
   return !!s && OK_LICENSE.test(s) && !BAD_LICENSE.test(s);
 }
 
-/** スポットから引く記事名と、その出どころ。無ければ null。 */
-export function titleFor(spot, verification) {
+/**
+ * スポットから引く記事名と、その出どころ。無ければ null。
+ * links は 4・5 の結果（{ wd: Map(Q → 記事名|null), geo: Map(id → 記事名|null) }）。
+ * 確かめが要るものは confirm（{ maxM, name }）を持ちます。
+ */
+export function titleFor(spot, verification, links = null) {
   if (spot.wikipedia) return { title: spot.wikipedia, via: "wikipedia" };
   const v = verification?.[spot.id];
   if (v?.wikiTitle && LINKED_STATUSES.has(v.status)) return { title: v.wikiTitle, via: `verification:${v.status}` };
+  const q = wikidataOf(spot, v);
+  const wdTitle = q ? links?.wd?.get(q) : null;
+  if (wdTitle) return { title: wdTitle, via: "wikidata" };
+  if (v?.wikiTitle && CANDIDATE_NEAR_M[v.status]) {
+    return { title: v.wikiTitle, via: `candidate:${v.status}`, confirm: { maxM: CANDIDATE_NEAR_M[v.status], name: true } };
+  }
+  const geoTitle = links?.geo?.get(spot.id);
+  if (geoTitle) return { title: geoTitle, via: "geosearch", confirm: { maxM: GEO_RADIUS_M, name: true } };
   return null;
+}
+
+/** スポットの Wikidata の項目番号（id の wd-Q… か、実在確認の wikidata）。 */
+export function wikidataOf(spot, v) {
+  const m = /^wd-(Q\d+)$/.exec(String(spot?.id ?? ""));
+  if (m) return m[1];
+  if (/^Q\d+$/.test(String(spot?.wikidata ?? ""))) return spot.wikidata;
+  if (/^Q\d+$/.test(String(v?.wikidata ?? ""))) return v.wikidata;
+  return null;
+}
+
+/** 比べるための名前（NFKC・空白と記号を落とす・括弧の注記を外す）。 */
+export function nameCore(s) {
+  return String(s ?? "").normalize("NFKC")
+    .replace(/\s*[（(][^）)]*[）)]\s*$/, "")
+    .replace(/[\s・･'’"“”「」『』、。,.\-‐―~〜]/g, "")
+    .toLowerCase();
+}
+
+/** 記事名とスポット名が同じものを指していそうか。同じ字か、片方がもう片方に
+ *  「の跡・公園」程度（3字以内）を足しただけのときに真。 */
+export function sameName(spotName, title) {
+  const a = nameCore(spotName), b = nameCore(title);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.length >= 3 && long.length - short.length <= 3 && long.startsWith(short);
+}
+
+/** 候補の記事を使ってよいか（confirm の条件）。使えないなら false。 */
+export function confirmLink(spot, link, page) {
+  if (!link?.confirm) return true;
+  if (page.lat == null || !Number.isFinite(spot.lat)) return false;
+  if (haversineM(spot.lat, spot.lng, page.lat, page.lng) > link.confirm.maxM) return false;
+  if (link.confirm.name && !sameName(spot.name, page.title)) return false;
+  return true;
+}
+
+/** geosearch の結果から、名前が同じ記事を選ぶ（近い順）。無ければ null。 */
+export function pickGeoTitle(spot, results) {
+  const hits = (results ?? []).filter((r) => sameName(spot.name, r.title))
+    .sort((x, y) => (x.dist ?? 0) - (y.dist ?? 0));
+  return hits[0]?.title ?? null;
 }
 
 /** 記事がスポットより広いか（市町村の記事・座標が遠い）。 */
@@ -214,6 +283,7 @@ export function recordFor(spot, link, page, image, retrievedAt) {
     license: TEXT_LICENSE, retrievedAt,
   };
   if (page.disambiguation) return { status: "skipped", title: page.title, via: link.via, source, reasons: ["disambiguation"] };
+  if (!confirmLink(spot, link, page)) return { status: "skipped", reasons: ["candidate_rejected"], candidate: page.title, via: link.via };
   const reasons = [];
   const area = isAreaArticle(spot, page);
   const rec = { status: "ok", title: page.title, via: link.via, scope: area ? "area" : "spot", source };
@@ -262,6 +332,77 @@ export function summarize(records) {
     reasons: Object.fromEntries(Object.entries(reasons).sort((a, b) => b[1] - a[1])
       .map(([k, v]) => [k, { count: v, label: REASONS[k] ?? k }])),
   };
+}
+
+/** Wikidata の項目（最大50件）→ { Q → 日本語版の記事名|null }。 */
+export async function fetchSitelinks(ids, { fetchImpl = fetch, delayMs = 0 } = {}) {
+  const data = await getJson(fetchImpl, WIKIDATA_API, {
+    action: "wbgetentities", ids: ids.join("|"), props: "sitelinks", sitefilter: "jawiki",
+  }, { delayMs });
+  const out = new Map();
+  for (const q of ids) out.set(q, data.entities?.[q]?.sitelinks?.jawiki?.title ?? null);
+  return out;
+}
+
+/** 座標のまわりの記事（list=geosearch）。[{ title, dist }]。 */
+export async function fetchNearby(lat, lng, { fetchImpl = fetch, delayMs = 0, radiusM = GEO_RADIUS_M } = {}) {
+  const data = await getJson(fetchImpl, WIKI_API, {
+    action: "query", list: "geosearch", gscoord: `${lat}|${lng}`, gsradius: String(radiusM),
+    gslimit: "20", gsnamespace: "0",
+  }, { delayMs });
+  return (data.query?.geosearch ?? []).map((g) => ({ title: g.title, dist: g.dist }));
+}
+
+/** 4・5 の途中経過（JSONL）を読む。{ wd: Map, geo: Map }。 */
+export function readLinks(file) {
+  const links = { wd: new Map(), geo: new Map() };
+  if (!file || !existsSync(file)) return links;
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    if (!line.trim()) continue;
+    try {
+      const o = JSON.parse(line);
+      if (o.kind === "wd" && o.q) links.wd.set(o.q, o.title ?? null);
+      if (o.kind === "geo" && o.id) links.geo.set(o.id, o.title ?? null);
+    } catch { /* 壊れた行は無視 */ }
+  }
+  return links;
+}
+
+/**
+ * 記事がまだ無いスポットの記事名を探します（4: Wikidata、5: geosearch）。
+ * 1件ごとに linkFile へ書くので、止めても続きから。
+ */
+export async function resolveLinks(spots, verification, { links = { wd: new Map(), geo: new Map() }, linkFile,
+  fetchImpl = fetch, delayMs = 1000, geo = false, geoDelayMs = delayMs, log = () => {} } = {}) {
+  const write = (o) => { if (linkFile) appendFileSync(linkFile, JSON.stringify(o) + "\n"); };
+  const qs = [...new Set(spots.filter((s) => !titleFor(s, verification, links))
+    .map((s) => wikidataOf(s, verification?.[s.id])).filter((q) => q && !links.wd.has(q)))];
+  for (let i = 0; i < qs.length; i += WIKIDATA_BATCH) {
+    const batch = qs.slice(i, i + WIKIDATA_BATCH);
+    try {
+      for (const [q, title] of await fetchSitelinks(batch, { fetchImpl, delayMs })) {
+        links.wd.set(q, title); write({ kind: "wd", q, title });
+      }
+    } catch (e) { log(`  Wikidata の取得に失敗（${e.message}）。次回に回します`); }
+    if (delayMs) await sleep(delayMs);
+  }
+  if (qs.length) log(`  Wikidata: ${qs.length} 項目を引きました`);
+  if (!geo) return links;
+  const rest = spots.filter((s) => !titleFor(s, verification, links) && !links.geo.has(s.id)
+    && Number.isFinite(s.lat) && Number.isFinite(s.lng))
+    .sort((a, b) => (b.fame_score ?? 0) - (a.fame_score ?? 0));
+  let found = 0;
+  for (let i = 0; i < rest.length; i++) {
+    const s = rest[i];
+    try {
+      const title = pickGeoTitle(s, await fetchNearby(s.lat, s.lng, { fetchImpl, delayMs: geoDelayMs }));
+      if (title) found++;
+      links.geo.set(s.id, title); write({ kind: "geo", id: s.id, title });
+    } catch (e) { log(`  近くの記事の取得に失敗（${s.id}: ${e.message}）`); }
+    if (geoDelayMs) await sleep(geoDelayMs);
+    if ((i + 1) % 500 === 0 || i + 1 === rest.length) log(`  近くの記事: ${i + 1}/${rest.length}（見つかった ${found}）`);
+  }
+  return links;
 }
 
 /** 途中経過（JSONL）を読む。title → { page, image, retrievedAt }。 */
@@ -330,12 +471,12 @@ export async function crawl(titles, { progressFile, done = new Map(), fetchImpl 
 }
 
 /** 途中経過から県ごとのファイルと report.json を作ります。 */
-export function writeOutputs(spots, verification, done, outDir, retrievedAt) {
+export function writeOutputs(spots, verification, done, outDir, retrievedAt, links = null) {
   mkdirSync(outDir, { recursive: true });
   const byShard = new Map();
   const all = [];
   for (const s of spots) {
-    const link = titleFor(s, verification);
+    const link = titleFor(s, verification, links);
     const row = link ? done.get(link.title) : null;
     const rec = recordFor(s, link, row?.page, row?.image, row?.retrievedAt ?? retrievedAt);
     all.push(rec);
@@ -368,15 +509,22 @@ async function main(argv) {
   const kbDir = path.join(ROOT, "kb");
   const outDir = path.resolve(opt.out ?? path.join(ROOT, "data", "wiki-enrich"));
   const progressFile = path.resolve(opt.progress ?? path.join(ROOT, "data", "wikipedia", "enrich-progress.jsonl"));
+  const linkFile = path.resolve(opt.links ?? path.join(ROOT, "data", "wikipedia", "link-progress.jsonl"));
   mkdirSync(path.dirname(progressFile), { recursive: true });
 
   let spots = loadAllSpots(kbDir);
   if (opt.pref) spots = spots.filter((s) => s._shard.startsWith(`spots-${opt.pref}`));
   const verification = loadVerification(kbDir);
+  const links = readLinks(linkFile);
+  const delayMs = opt.delay != null ? Number(opt.delay) : 1000;
+  if (!opt.report) {
+    await resolveLinks(spots, verification, { links, linkFile, delayMs, geo: Boolean(opt.geo),
+      geoDelayMs: opt["geo-delay"] != null ? Number(opt["geo-delay"]) : delayMs, log: console.log });
+  }
   // 有名なスポットの記事から先に取ります（途中で止めても、効き目の大きいところが先に埋まる）
   const fame = new Map();
   for (const s of spots) {
-    const l = titleFor(s, verification);
+    const l = titleFor(s, verification, links);
     if (l) fame.set(l.title, Math.max(fame.get(l.title) ?? 0, s.fame_score ?? 0));
   }
   let titles = [...fame.keys()].sort((a, b) => fame.get(b) - fame.get(a));
@@ -385,10 +533,9 @@ async function main(argv) {
 
   if (!opt.report) {
     if (opt.limit) titles = titles.filter((t) => !done.has(t)).slice(0, Number(opt.limit));
-    const delayMs = opt.delay != null ? Number(opt.delay) : 1000;
     await crawl(titles, { progressFile, done, delayMs, log: console.log });
   }
-  const report = writeOutputs(spots, verification, done, outDir, new Date().toISOString().slice(0, 10));
+  const report = writeOutputs(spots, verification, done, outDir, new Date().toISOString().slice(0, 10), links);
   console.log(`充実率: 記事あり ${report.rates.linked}% / スポット自身の説明 ${report.rates.description}% / 写真 ${report.rates.image}% / 座標 ${report.rates.coords}%`);
   console.log("取れなかった理由:", Object.entries(report.reasons).map(([k, v]) => `${v.label} ${v.count}`).join("、"));
   console.log(`書き出し: ${path.relative(ROOT, outDir)}/`);
