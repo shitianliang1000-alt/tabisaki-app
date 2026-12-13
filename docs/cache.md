@@ -1,6 +1,6 @@
 # 控え（キャッシュ）の層
 
-ネット検索のように、回数で枠やお金がかかり、1回が遅い問い合わせは、同じ語の答えを**1日覚えておき、聞き直しません**。Redis のような別のサーバーは使いません（[#438](https://github.com/shitianliang1000-alt/tabisaki-app/issues/438)）。
+ネット検索のように、回数で枠やお金がかかり、1回が遅い問い合わせは、同じ語の答えを**1日覚えておき、聞き直しません**（[#438](https://github.com/shitianliang1000-alt/tabisaki-app/issues/438)）。Redis は無くても動き、入れれば（Upstash の REST）データセンターをまたいで分け合います。
 
 本体は [packages/core/src/cache.js](../packages/core/src/cache.js) です。Web 版・中継（Worker）・CLI が同じものを使います。
 
@@ -9,7 +9,7 @@
 | 場所 | 置き場 | 長さ | 中身 |
 |---|---|---|---|
 | アプリ（ブラウザ） | メモリ → `localStorage`（50件まで） | 1日 | 中継の `/web/search` の答え。**端末の外には出ません** |
-| 中継（`server/worker.js`） | Worker のメモリ（300件まで）→ Cloudflare の Cache API | 1日 | Wikipedia・Tavily の答え。データセンターごと |
+| 中継（`server/worker.js`） | Worker のメモリ（300件まで）→ Cloudflare の Cache API →（設定があれば）Redis | 1日 | Brave・Tavily・Wikipedia の答え。Redis があれば全部のデータセンターで共通 |
 | Research Agent など | `cachedSearch(search, …)` に渡したもの | 指定 | どの検索先でも |
 
 決まりごと:
@@ -17,7 +17,7 @@
 * 鍵は検索語です。前後と続きの空白・大文字小文字・全角半角の違いはならします（`cacheKey`）
 * **同じ語を同時に頼まれても、外へ聞くのは1回**です（待っていた側も同じ答えを受け取ります）
 * 失敗は覚えません。何も見つからなかった答えも、アプリと `cachedSearch` では覚えません（次はまた聞きます）
-* Tavily が使えず Wikipedia に切り替えて答えたときは、中継で覚えません（Tavily が戻れば、そちらで聞き直します）
+* 一番上の検索先（Brave → Tavily → Wikipedia のうち鍵があるもの）が使えず、下に切り替えて答えたときは、中継で覚えません（戻れば、そちらで聞き直します）
 * 置き場が壊れていても（容量切れ・読めない値）、外れとして聞き直すだけで、止まりません
 
 ## 使いかた
@@ -46,7 +46,15 @@ await search("箱根 紅葉");
 search.stats.hitRate;
 ```
 
-置き場は `get` / `set` / `delete` を持つもの（同期でも async でも）なら何でも使えます。Redis などを足すときも、この3つを持つ薄い包みを作って `layers` に並べるだけです。
+置き場は `get` / `set` / `delete` を持つもの（同期でも async でも）なら何でも使えます。Redis は `redisRestStore` です。
+
+```js
+import { redisRestStore } from "./cache.js";
+layers.push(redisRestStore({ url: env.UPSTASH_REDIS_REST_URL, token: env.UPSTASH_REDIS_REST_TOKEN,
+                             prefix: "tabisaki:web:", ttlMs: 24 * 3600 * 1000 }));
+```
+
+Upstash の REST（`fetch` だけで話せる Redis）なので、Worker でも Node でも同じに動きます。命令は `["SET", 鍵, 値, "EX", 秒]` の形で送ります。Redis が落ちていても、外れとして検索先へ聞き直すだけです。
 
 ## 測りかた
 
@@ -72,6 +80,12 @@ node tools/cache_bench.mjs --url https://<中継>/web/search --n 30   # 本物�
 
 当たりの割合は、どれだけ同じ語が聞かれるかで決まります。本番の数は管理画面で見てください。
 
-## まだしていないこと
+## 検索先：Brave LLM Context API
 
-* Brave LLM Context API への切り替えと Redis は入れていません。足すときは、検索先の関数と置き場の包みを作って、上の形で差し込みます
+`BRAVE_API_KEY` があると、中継の `/web/search` は Brave の [LLM Context API](https://api-dashboard.search.brave.com/app/documentation/llm-context/get-started)（`POST https://api.search.brave.com/res/v1/llm/context`）を使います。ふつうの検索 API と違い、**ページの本文から抜いた文を1回の往復で返す**ので、検索 → ページを読む → まとめる、の3往復が要りません。
+
+* 送るもの: `q`・`country: "JP"`・`search_lang: "jp"`・`maximum_number_of_tokens: 1024`（いちばん少ない量）・`context_threshold_mode: "balanced"`
+* 受け取った `grounding.poi` と `grounding.generic` から、https のものを重なりなしで3件・200字までにして渡します（`braveResults`）
+* 断られた・枠切れ・落ちているときは Tavily、次に Wikipedia に下ります
+
+鍵を入れたあとの速さと当たりの割合は、管理画面の「控え（キャッシュ）の当たり」と `node tools/cache_bench.mjs --url https://<中継>/web/search` で測れます（目標: 外れ 1.5 秒未満、呼び出し 90% 減）。

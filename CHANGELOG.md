@@ -8,6 +8,7 @@
 
 ## まだ版にしていない変更
 
+- チャットのネット検索で、Brave の LLM Context API を使えるようにしました（中継に `BRAVE_API_KEY` を入れたとき）。本文から抜いた文を1回の往復で受け取るので速く、断られたら Tavily → Wikipedia と下ります。中継の検索の控えは、Upstash の Redis を設定すれば全部のデータセンターで分け合えます（[docs/cache.md](./docs/cache.md)、#438）
 - スポットの属性タグを8つの軸（すること・場所の性格・時間帯と季節・行きかた・誰と・体の負担・料金・特別）にまとめ、収録の全スポットに付くようにしました。分類・説明文・名前・OpenStreetMap の料金と車いす情報から付けます。`./tabisaki kb tags` で一覧と件数、`--tag=activity:bathing,time:autumn` で絞り込めます。付きかたと誤りの疑いは `node tools/tag_report.mjs` で数えます。使われていなかった `kb/tags-*.json`（約4MB）と `tools/auto_tag.mjs` は消しました（[docs/tags.md](./docs/tags.md)、#424）
 - 旅程ファイルの検査と書きかたの統一を足しました。`./tabisaki lint trip.yaml` は形のまちがい・時刻の前後・過ぎた日付・休みの日・遠すぎる移動・収録に無い名前などを、まちがい／注意／形に分けて出し（`--strict`・`--output=json`）、`./tabisaki fmt --write trip.yaml` は項目の並び・字下げ・引用を決まった形にします（何度かけても同じ。`--check` は CI 向け）（[docs/journey-as-code.md](./docs/journey-as-code.md)、#364）
 - 歴史的旅程DB を足しました。東海道五十三次の55の節（宿場の位置・日本橋からの道のり・最寄り駅・見どころ・難所）を GeoJSON で持ち、現代の交通でたどるときの区間と日数の目安を出します（`./tabisaki route historical --name=旧東海道 [--geojson=…]`）。研究エージェントの `search_historical_route` も宿場を位置つきで返します。中山道などは同じ形で足せます（[docs/survival-journeys.md](./docs/survival-journeys.md)、#432）

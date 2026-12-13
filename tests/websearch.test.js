@@ -7,7 +7,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import worker, { LIMITS, RateLimiter, cleanSnippet, costOf, poolOf, tavilyResults, wikiResults }
+import worker, { LIMITS, RateLimiter, braveResults, cleanSnippet, costOf, poolOf, tavilyResults, webEngines,
+  wikiResults }
   from "../server/worker.js";
 import { answerQuestion, searchContext } from "../js/qa.js";
 
@@ -105,6 +106,68 @@ test("Tavily の枠を使い切ったら、Wikipedia に切り替えて答える
   } finally {
     globalThis.fetch = real;
   }
+});
+
+test("BRAVE_API_KEY があれば、Brave の LLM Context API で1回だけ聞く（#438）", async () => {
+  const { doc, calls } = await search("奥入瀬 渓流 紅葉 見頃", { BRAVE_API_KEY: "brv-x", TAVILY_API_KEY: "tvly-x" }, {
+    grounding: {
+      generic: [
+        { url: "https://www.example.jp/oirase", title: "奥入瀬渓流", snippets: ["紅葉は10月下旬", "見頃は11月初め"] },
+        { url: "http://insecure.example/", title: "捨てる", snippets: ["x"] },
+        { url: "https://www.example.jp/oirase", title: "重なり", snippets: ["y"] },
+        { url: "https://b.example/", title: "", snippets: ['{"表":"x"}'] },
+      ],
+      map: [],
+    },
+    sources: { "https://b.example/": { title: "B の題", hostname: "b.example" } },
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://api.search.brave.com/res/v1/llm/context");
+  assert.equal(calls[0].init.headers["X-Subscription-Token"], "brv-x");
+  const body = JSON.parse(calls[0].init.body);
+  assert.equal(body.q, "奥入瀬 渓流 紅葉 見頃");
+  assert.equal(body.country, "JP");
+  assert.equal(body.maximum_number_of_tokens, 1024);
+  assert.equal(doc.engine, "brave");
+  assert.deepEqual(doc.results.map((r) => r.url), ["https://www.example.jp/oirase", "https://b.example/"]);
+  assert.equal(doc.results[0].snippet, "紅葉は10月下旬 見頃は11月初め");
+  assert.equal(doc.results[1].title, "B の題");
+  assert.doesNotMatch(JSON.stringify(doc), /brv-x|tvly-x/);
+});
+
+test("Brave が断ったら Tavily、Tavily も駄目なら Wikipedia に下りる", async () => {
+  const calls = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input?.url ?? input);
+    calls.push(url);
+    if (url.startsWith("https://api.search.brave.com/")) return new Response("{}", { status: 429 });
+    if (url.startsWith("https://api.tavily.com/")) throw new TypeError("network down");
+    return new Response(JSON.stringify({ query: { search: [{ title: "十和田湖", snippet: "湖" }] } }),
+                        { headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const res = await worker.fetch(new Request(`${ORIGIN}/web/search`, {
+      method: "POST",
+      headers: { Origin: ORIGIN, "Content-Type": "application/json" },
+      body: JSON.stringify({ q: "十和田湖 遊覧船" }),
+    }), { ALLOW_ORIGIN: ORIGIN, BRAVE_API_KEY: "brv-x", TAVILY_API_KEY: "tvly-x" });
+    const doc = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(doc.engine, "wikipedia");
+    assert.equal(calls.length, 3);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("検索先の順は鍵の入り具合で決まる", () => {
+  assert.deepEqual(webEngines({}), ["wikipedia"]);
+  assert.deepEqual(webEngines({ TAVILY_API_KEY: "t" }), ["tavily", "wikipedia"]);
+  assert.deepEqual(webEngines({ BRAVE_API_KEY: "b", TAVILY_API_KEY: " " }), ["brave", "wikipedia"]);
+  assert.deepEqual(braveResults({ grounding: { poi: { url: "https://poi.example/", title: "店", snippets: ["営業"] } } }),
+    [{ title: "店", url: "https://poi.example/", snippet: "営業" }]);
+  assert.deepEqual(braveResults(null), []);
 });
 
 // 利用枠の見積もり。検索は paid 側（Gemini・Routes と同じ枠）で数えます。
