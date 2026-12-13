@@ -1,0 +1,71 @@
+{
+ "generatedBy": "tools/area_quality.mjs",
+ "rates": {
+  "spots": 40843,
+  "descMissing": 46.6,
+  "descShort": 3.3,
+  "mismatch": 1.4
+ },
+ "worst": [
+  {
+   "id": "n0756",
+   "name": "吉賀町",
+   "prefecture": "島根県",
+   "score": 225
+  },
+  {
+   "id": "n0643",
+   "name": "見附市",
+   "prefecture": "新潟県",
+   "score": 218.2
+  },
+  {
+   "id": "n0357",
+   "name": "聖籠町",
+   "prefecture": "新潟県",
+   "score": 216.7
+  },
+  {
+   "id": "n0046",
+   "name": "上越市",
+   "prefecture": "新潟県",
+   "score": 200
+  },
+  {
+   "id": "n0284",
+   "name": "燕市",
+   "prefecture": "新潟県",
+   "score": 200
+  },
+  {
+   "id": "n0372",
+   "name": "白山市",
+   "prefecture": "石川県",
+   "score": 200
+  },
+  {
+   "id": "n0374",
+   "name": "山田町",
+   "prefecture": "岩手県",
+   "score": 200
+  },
+  {
+   "id": "n0385",
+   "name": "加茂市",
+   "prefecture": "新潟県",
+   "score": 200
+  },
+  {
+   "id": "n0515",
+   "name": "産山村",
+   "prefecture": "熊本県",
+   "score": 200
+  },
+  {
+   "id": "n0770",
+   "name": "粟島浦村",
+   "prefecture": "新潟県",
+   "score": 200
+  }
+ ]
+}

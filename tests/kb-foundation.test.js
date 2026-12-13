@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { stampSpots, countMissing, dateToMs } from "../tools/stamp_fetched_at.mjs";
 import { buildSummaries, BLOCKS } from "../tools/build_summaries.mjs";
 import { buildAttribution, validateAttribution } from "../tools/build_attribution.mjs";
-import { analyzeAreaQuality, mismatchOf } from "../tools/area_quality.mjs";
+import { analyzeAreaQuality, mismatchOf, qualityRates, regressions } from "../tools/area_quality.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -103,4 +103,14 @@ test("analyzeAreaQuality は説明不足と不整合をエリア別に集計す�
   assert.equal(rows[0].descShort, 1);
   assert.equal(rows[0].mismatchCount, 1);
   assert.ok(rows[0].score > 0);
+});
+
+test("エリアの品質は割合で基準と比べ、1ポイントより悪くなったら知らせる（#428）", () => {
+  const rows = [{ spots: 80, descMissing: 40, descShort: 4, mismatchCount: 2 },
+                { spots: 20, descMissing: 0, descShort: 1, mismatchCount: 0 }];
+  const now = qualityRates(rows);
+  assert.deepEqual(now, { spots: 100, descMissing: 40, descShort: 5, mismatch: 2 });
+  assert.deepEqual(regressions(now, { descMissing: 39.5, descShort: 3.9, mismatch: 2 }),
+    [{ key: "descShort", base: 3.9, now: 5 }]);
+  assert.deepEqual(regressions(now, { descMissing: 41, descShort: 5, mismatch: 1.5 }), []);
 });

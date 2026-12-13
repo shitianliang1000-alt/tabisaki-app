@@ -4,37 +4,37 @@
  "withAnyTag": 40843,
  "coverage": {
   "activity": 40843,
-  "atmosphere": 27692,
-  "time": 10646,
+  "atmosphere": 27690,
+  "time": 10872,
   "transport": 2724,
-  "audience": 11601,
+  "audience": 11766,
   "physical": 40843,
   "pricing": 918,
   "special": 1276
  },
  "values": {
   "activity": {
-   "worship": 9879,
-   "stroll": 5849,
-   "hiking": 2884,
+   "worship": 9880,
+   "stroll": 5846,
+   "hiking": 2873,
    "bathing": 2267,
-   "viewing": 4991,
-   "eating_shopping": 1167,
-   "play": 1254,
+   "viewing": 4990,
+   "eating_shopping": 1164,
+   "play": 1251,
    "swimming": 241,
    "skiing": 262,
-   "sightseeing": 12447
+   "sightseeing": 12451
   },
   "atmosphere": {
-   "nature": 10854,
-   "history": 14550,
+   "nature": 10838,
+   "history": 14551,
    "sea": 1862,
    "urban": 166,
    "art": 567,
    "scenic": 531
   },
   "time": {
-   "morning": 9722,
+   "morning": 9949,
    "sunset": 98,
    "night": 37,
    "spring": 302,
@@ -48,14 +48,14 @@
   },
   "audience": {
    "kids": 3497,
-   "couple": 1262,
-   "elderly": 4228,
+   "couple": 1310,
+   "elderly": 4357,
    "solo": 3217,
    "wheelchair": 277
   },
   "physical": {
-   "easy": 35245,
-   "moderate": 2872,
+   "easy": 35224,
+   "moderate": 2893,
    "hard": 2726
   },
   "pricing": {
@@ -71,15 +71,15 @@
   }
  },
  "fallback": {
-  "activitySightseeingOnly": 12447,
-  "withoutDescription": 8405,
+  "activitySightseeingOnly": 12451,
+  "withoutDescription": 8403,
   "byCategory": {
-   "観光名所": 9435,
+   "観光名所": 9389,
    "島": 805,
    "峠": 467,
    "湖": 458,
    "滝": 405,
-   "展望台": 196,
+   "展望台": 246,
    "自然": 155,
    "灯台": 147,
    "岬": 128,
@@ -191,7 +191,7 @@
     {
      "id": "gc-194bcd732c",
      "name": "久慈市民市場",
-     "category": "観光名所",
+     "category": "市場",
      "text": "久慈市（くじし）は、岩手県北東部に位置する市。北上山地を背に太平洋に面する。市の中心部は久慈湾の奥部にある。"
     },
     {
@@ -221,13 +221,13 @@
     {
      "id": "gc-f6b20d75dc",
      "name": "行橋市魚市場",
-     "category": "観光名所",
+     "category": "市場",
      "text": "行橋市（ゆくはしし）は、福岡県東部にある市。旧豊前国かつ旧小倉藩の域内にある。"
     },
     {
      "id": "gc-f7fd5c20e3",
      "name": "豊後大野市資料館",
-     "category": "観光名所",
+     "category": "博物館",
      "text": "豊後大野市（ぶんごおおのし）は、大分県の南部に位置する人口約3万1000人の市。"
     },
     {
@@ -357,7 +357,7 @@
    ]
   },
   "notSpotText": {
-   "count": 203,
+   "count": 195,
    "sample": [
     {
      "id": "gc-3d74e98132",
@@ -376,12 +376,6 @@
      "name": "那須高原南ヶ丘牧場",
      "category": "観光名所",
      "text": "株式会社南ヶ丘牧場（みなみがおかぼくじょう）は、栃木県那須高原に本拠を置く酪農経営企業。現在4つの牧場を経営している。 "
-    },
-    {
-     "id": "gc-f75ea58d7d",
-     "name": "千手温泉 千年の湯",
-     "category": "観光名所",
-     "text": "千手温泉 千年の湯（せんじゅおんせん せんねんのゆ）は、新潟県十日町市水口沢にある1995年開湯の温泉で、株式会社まちづ"
     },
     {
      "id": "os-4547f1f1e2",
@@ -448,6 +442,12 @@
      "name": "天龍",
      "category": "観光名所",
      "text": "天龍（てんりゅう）は、長野県飯田市にある日本の釣竿やゴルフシャフトなどの製造メーカーである。"
+    },
+    {
+     "id": "tl-203939706d",
+     "name": "福岡パルコ",
+     "category": "観光名所",
+     "text": "福岡PARCO（ふくおかパルコ）は、福岡県福岡市中央区天神二丁目にある株式会社パルコ運営のファッションビル。九州最大の繁"
     }
    ]
   }

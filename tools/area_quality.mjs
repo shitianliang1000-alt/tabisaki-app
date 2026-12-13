@@ -8,7 +8,9 @@
 //   node tools/area_quality.mjs              全エリアの要約レポート
 //   node tools/area_quality.mjs --top 20     ワースト20エリアの詳細
 //   node tools/area_quality.mjs --out report.json
-import { writeFileSync } from "node:fs";
+//   node tools/area_quality.mjs --write      data/area-quality.json（基準）を書き直す
+//   node tools/area_quality.mjs --check      基準より 1 ポイント以上悪くなったら終了コード 1（CI）
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { loadKb } from "./kb_load.mjs";
@@ -72,6 +74,25 @@ export function analyzeAreaQuality(regions, spots) {
   return rows;
 }
 
+export const BASELINE = path.join(ROOT, "data", "area-quality.json");
+export const TOLERANCE_PT = 1;
+
+/** 全体の割合（%、小数1桁）。kb は日々増えるので、件数ではなく割合で比べます。 */
+export function qualityRates(rows) {
+  const t = rows.reduce((a, r) => ({ spots: a.spots + r.spots, descMissing: a.descMissing + r.descMissing,
+    descShort: a.descShort + r.descShort, mismatch: a.mismatch + r.mismatchCount }),
+  { spots: 0, descMissing: 0, descShort: 0, mismatch: 0 });
+  const pct = (x) => (t.spots ? Math.round((1000 * x) / t.spots) / 10 : 0);
+  return { spots: t.spots, descMissing: pct(t.descMissing), descShort: pct(t.descShort), mismatch: pct(t.mismatch) };
+}
+
+/** 基準と比べて悪くなった項目（tolerance ポイントより増えたもの）。 */
+export function regressions(now, base, tolerance = TOLERANCE_PT) {
+  return ["descMissing", "descShort", "mismatch"]
+    .filter((k) => Number.isFinite(base?.[k]) && now[k] > base[k] + tolerance)
+    .map((k) => ({ key: k, base: base[k], now: now[k] }));
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const kbDir = path.join(ROOT, "kb");
   const { regions, spots } = loadKb(kbDir);
@@ -91,6 +112,21 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     for (const m of r.mismatches.slice(0, 3)) {
       console.log(`    例: ${m.name}（現カテゴリ: ${m.category}、観点: ${m.label}）`);
     }
+  }
+  const rates = qualityRates(rows);
+  console.log(`割合: 説明なし ${rates.descMissing}% / 短い ${rates.descShort}% / 不整合 ${rates.mismatch}%`);
+  if (process.argv.includes("--write")) {
+    writeFileSync(BASELINE, JSON.stringify({ generatedBy: "tools/area_quality.mjs", rates,
+      worst: rows.slice(0, 10).map((r) => ({ id: r.id, name: r.name, prefecture: r.prefecture, score: r.score })) },
+    null, 1) + "\n");
+    console.log(`${path.relative(ROOT, BASELINE)} に基準を書きました`);
+  }
+  if (process.argv.includes("--check")) {
+    const base = JSON.parse(readFileSync(BASELINE, "utf8")).rates;
+    const bad = regressions(rates, base);
+    for (const b of bad) console.log(`悪くなりました: ${b.key} ${b.base}% → ${b.now}%（許すのは +${TOLERANCE_PT} ポイントまで）`);
+    if (bad.length) process.exit(1);
+    console.log("基準より悪くなっていません");
   }
   const outIdx = process.argv.indexOf("--out");
   if (outIdx >= 0) {
