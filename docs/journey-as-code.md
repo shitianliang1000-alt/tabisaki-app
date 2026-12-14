@@ -274,6 +274,45 @@ esac
 （[governance.md](./governance.md)）。出どころは [credits.html](../credits.html) に書いてあります。
 `replan` は1回の実行で、旅程の日数ぶん（組み直しても同じ場所・同じ日は控えから読むので、多くて数回）しか呼びません。
 
+### `tabisaki lint <trip.yaml>…`（検査）
+
+組む前に分かるまちがいと気がかりを出します。同じファイルなら、いつ走らせても同じ結果です（日付の検査だけは今日の日付を見ます）。
+収録（kb）と照らす検査は `--no-kb` で外せます。
+
+| 決まり（code） | 重さ | 何を見るか |
+|---|---|---|
+| `yaml-syntax` | まちがい | YAML として読めない |
+| `schema` | まちがい | 項目の形・値が違う、知らない項目、要る項目が無い（「もしかして」つき） |
+| `time-order` | まちがい | 日帰りなのに `back` が `start` より前か同じ |
+| `short-day` | 注意 | 日帰りで、出発から帰りまでが3時間に満たない |
+| `date-past` | 注意 | 出発日が今日より前 |
+| `date-far` | 注意 | 出発日が1年より先（時刻表・営業日が分からない） |
+| `too-many-must` | 注意 | `must_visit` の数が `max_spots_per_day` × 日数 を超える |
+| `duplicate` | 注意 | `must_visit`・`avoid` に同じ名前が2回ある |
+| `unknown-spot` | 注意 | `must_visit`・`avoid` の名前が収録に無い（`build` はここで止まります） |
+| `closed-day` | 注意 | `must_visit` の場所が、旅のどの日も休み（収録の定休日・休業期間） |
+| `far-leg` | 注意 | `must_visit` の場所が、ほかの立ち寄り先や出発地から、いちばん速く動いても `max_leg_minutes` で着かない |
+| `format` | 形 | 書きかたの形が `fmt` の形と違う |
+
+**自動で直せるのは「形」だけ**です（`tabisaki fmt --write`）。まちがい・注意は、値の意味を変えることになるので人が直します。
+
+`--output=json` で、決まりの一覧と、ファイルごとの問題（`level`・`code`・`path`・`line`・`message`）を出します。
+
+### `tabisaki fmt <trip.yaml>…`（形をそろえる）
+
+項目の並び（version・title・wish・from・date・days・start・back・transport・constraints・output の順。知らない項目は後ろに名前の順）、
+字下げ（空白2つ）、引用（要るときだけ。時刻・日付はいつも `"…"`）、短い並び（`[a, b]`）を決まった形にします。値は変えません。
+何度かけても結果は変わりません（冪等）。
+
+```sh
+./tabisaki fmt trip.yaml            # 書き直した結果を端末に出す
+./tabisaki fmt --write trips/*.yaml # ファイルを書き換える
+./tabisaki fmt --check trips/*.yaml # 形が違うファイルがあれば 1 で終わる（CI 向け）
+```
+
+ファイルの先頭の注釈（`#` の行）は残します。本文の途中の注釈は残せないので、本文に注釈があるときは書き直さずに 2 で終わります。
+消してよければ `--drop-comments` を付けてください。
+
 ## 終了コード
 
 | コマンド | 0 | 1 | 2 |
@@ -283,6 +322,8 @@ esac
 | `diff` | 違いなし | 違いあり | ファイル・使いかたのまちがい |
 | `simulate` | 成り立つ | 成り立たない（入れない場所がある・帰りが遅い） | ファイル・使いかたのまちがい |
 | `replan` | 知らせることなし | 見直しの案・雨の心配あり | ファイル・使いかたのまちがい |
+| `lint` | まちがい無し（注意・形だけなら 0） | まちがいがある（`--strict` なら注意・形でも 1） | ファイルが無い・使いかたのまちがい |
+| `fmt` | できた（`--check` なら直すところ無し） | `--check` で直すところがある | YAML として読めない・本文の注釈が消える |
 
 `replan` には 3（天気が取れない。`--strict` のとき、または `--state` で続けて取れなかったとき）もあります。
 
@@ -298,6 +339,8 @@ tabisaki: trip.yaml:4: days: 1以上にしてください
 `test` の終了コードで止められます。
 
 ```yaml
+- run: ./tabisaki fmt --check trips/*.yaml
+- run: ./tabisaki lint trips/*.yaml
 - run: ./tabisaki test trips/autumn.yaml
 ```
 

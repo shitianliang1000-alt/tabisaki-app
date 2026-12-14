@@ -24,6 +24,11 @@ jobs:
         run: for f in js/*.js sw.js server/*.js tools/*.mjs packages/*/*.mjs packages/cli/bin/*.mjs; do node --check "$f"; done
       - name: Unit tests
         run: node --test tests/*.test.js
+      # 見本の旅程ファイルが、決まった形で、まちがいが無いこと（#364）
+      - name: Journey files lint
+        run: |
+          node packages/cli/bin/tabisaki-plan.mjs fmt --check examples/trips/*.yaml
+          node packages/cli/bin/tabisaki-plan.mjs lint examples/trips/*.yaml
       # 自前モデルの学習の道具（training/。GPU も torch も要らない部分だけ）
       - name: Training tools
         run: |
@@ -42,6 +47,11 @@ jobs:
       # 気になる点を、実行結果のまとめ欄に出します）
       - name: Knowledge base check
         run: node tools/kb_check.mjs --md >> "$GITHUB_STEP_SUMMARY"
+      # エリアページの内容品質（#428）。説明なし・短い・分類の不整合の割合が、
+      # data/area-quality.json の基準より 1 ポイント以上悪くなったら止めます。
+      # 良くなったら node tools/area_quality.mjs --write で基準を書き直します。
+      - name: Area page quality
+        run: node tools/area_quality.mjs --check --top 0 >> "$GITHUB_STEP_SUMMARY"
       # 翻訳の点検（原文に無い鍵や差し込みの食い違いは誤りで止め、訳の進み具合をまとめ欄に出す）
       - name: Translation check
         run: node tools/i18n_check.mjs --md >> "$GITHUB_STEP_SUMMARY"

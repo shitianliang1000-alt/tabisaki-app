@@ -127,6 +127,22 @@ export async function extractRegion(spec, { root = ROOT } = {}) {
   };
 }
 
+/**
+ * 地域のスポットを、収録の項目を削らずに読みます（属性タグの絞り込み tabisaki kb tags 向け）。
+ * @returns {Promise<object[]>} prefecture を足したスポット
+ */
+export async function loadSpots(spec, { root = ROOT } = {}) {
+  const prefectures = resolveRegion(spec);
+  const kbDir = path.join(root, "kb");
+  const manifest = await readJson(path.join(kbDir, "index.json"));
+  const spots = [];
+  for (const shard of manifest.shards ?? []) {
+    if (!prefectures.includes(shard.prefecture)) continue;
+    for (const s of (await readJson(path.join(kbDir, shard.file))).spots ?? []) spots.push({ prefecture: shard.prefecture, ...s });
+  }
+  return spots;
+}
+
 /** 切り出しを書き出します。既定は .tabisaki/kb/<地域>.json（.gitignore 済み）。 */
 export async function writeExtract(doc, out) {
   const file = out ?? path.join(ROOT, ".tabisaki", "kb", `${safeName(doc.region)}.json`);

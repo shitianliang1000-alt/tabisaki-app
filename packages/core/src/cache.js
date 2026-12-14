@@ -119,6 +119,46 @@ export function cacheApiStore(cache, { base = "https://cache.tabisaki/", ttlMs =
 }
 
 /** 並んだ数の p 分位（0〜1）。空なら 0。 */
+/**
+ * Redis の置き場（#438）。Upstash の REST（`fetch` だけで話せる形）を使うので、
+ * Cloudflare Worker からも Node からも同じに動きます。データセンターをまたいで
+ * 控えを分け合いたいときに、cacheApiStore の後ろへ並べます。
+ *
+ *   url   … UPSTASH_REDIS_REST_URL（https://….upstash.io）
+ *   token … UPSTASH_REDIS_REST_TOKEN（鍵。ブラウザには置かない）
+ *
+ * 命令は JSON の配列（["SET", 鍵, 値, "EX", 秒]）で送ります。
+ */
+export function redisRestStore({ url, token, prefix = "tabisaki:cache:", ttlMs = DAY_MS,
+                                 fetchImpl = globalThis.fetch, timeoutMs = 1500 } = {}) {
+  if (!/^https:\/\//i.test(String(url ?? ""))) throw new Error("redisRestStore: url は https で始めてください");
+  if (!token) throw new Error("redisRestStore: token がありません");
+  const base = String(url).replace(/\/+$/, "");
+  const ttlSec = Math.max(1, Math.round(ttlMs / 1000));
+  const call = async (command) => {
+    const res = await fetchImpl(base, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(command),
+      signal: typeof AbortSignal?.timeout === "function" ? AbortSignal.timeout(timeoutMs) : undefined,
+    });
+    if (!res.ok) throw new Error(`redis: HTTP ${res.status}`);
+    const data = await res.json();
+    if (data?.error) throw new Error(`redis: ${data.error}`);
+    return data?.result;
+  };
+  return {
+    kind: "redis",
+    async get(key) {
+      const raw = await call(["GET", prefix + key]);
+      if (raw == null) return undefined;
+      try { return JSON.parse(raw); } catch { return undefined; }
+    },
+    async set(key, value) { await call(["SET", prefix + key, JSON.stringify(value), "EX", String(ttlSec)]); },
+    async delete(key) { await call(["DEL", prefix + key]); },
+  };
+}
+
 function quantile(sorted, p) {
   if (!sorted.length) return 0;
   return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];

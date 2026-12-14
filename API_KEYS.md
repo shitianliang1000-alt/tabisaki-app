@@ -72,6 +72,9 @@ Gemma が「調べないと分からない」と判断したときだけ、中�
 |---|---|
 | なし（既定） | 日本語版 Wikipedia（キー不要・無料）。営業時間や運行状況のような「いま」の情報には弱いです |
 | `TAVILY_API_KEY` | Tavily のウェブ検索。月1,000回まで無料・カード登録なし（https://app.tavily.com で発行） |
+| `BRAVE_API_KEY` | Brave の LLM Context API。本文から抜いた文を1回で返します。両方あれば Brave を先に使い、断られたら Tavily → Wikipedia と下ります（https://api-dashboard.search.brave.com で発行） |
+
+`UPSTASH_REDIS_REST_URL` と `UPSTASH_REDIS_REST_TOKEN`（Upstash の Redis）を入れると、検索の控えを全部のデータセンターで分け合います（[docs/cache.md](./docs/cache.md)）。
 
 同じ検索語は Worker が1日覚えておくので、2回目からは検索先へ行きません。
 中継を使っていない（キーをブラウザに置く）ときは検索しません。

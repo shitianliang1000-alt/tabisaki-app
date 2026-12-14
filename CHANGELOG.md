@@ -8,6 +8,10 @@
 
 ## まだ版にしていない変更
 
+- 分類が「観光名所」のままだったスポットのうち、名前で種類がはっきり分かる 654 件を、寺院・神社・博物館・城・温泉・展望台・市場などに直しました。エリアページの「名前と分類の食い違い」は 1,137 件から 561 件に減りました。説明なし・短い・食い違いの割合が基準より悪くなったら、CI で止まります（[docs/area-quality.md](./docs/area-quality.md)、#428）
+- チャットのネット検索で、Brave の LLM Context API を使えるようにしました（中継に `BRAVE_API_KEY` を入れたとき）。本文から抜いた文を1回の往復で受け取るので速く、断られたら Tavily → Wikipedia と下ります。中継の検索の控えは、Upstash の Redis を設定すれば全部のデータセンターで分け合えます（[docs/cache.md](./docs/cache.md)、#438）
+- スポットの属性タグを8つの軸（すること・場所の性格・時間帯と季節・行きかた・誰と・体の負担・料金・特別）にまとめ、収録の全スポットに付くようにしました。分類・説明文・名前・OpenStreetMap の料金と車いす情報から付けます。`./tabisaki kb tags` で一覧と件数、`--tag=activity:bathing,time:autumn` で絞り込めます。付きかたと誤りの疑いは `node tools/tag_report.mjs` で数えます。使われていなかった `kb/tags-*.json`（約4MB）と `tools/auto_tag.mjs` は消しました（[docs/tags.md](./docs/tags.md)、#424）
+- 旅程ファイルの検査と書きかたの統一を足しました。`./tabisaki lint trip.yaml` は形のまちがい・時刻の前後・過ぎた日付・休みの日・遠すぎる移動・収録に無い名前などを、まちがい／注意／形に分けて出し（`--strict`・`--output=json`）、`./tabisaki fmt --write trip.yaml` は項目の並び・字下げ・引用を決まった形にします（何度かけても同じ。`--check` は CI 向け）（[docs/journey-as-code.md](./docs/journey-as-code.md)、#364）
 - 歴史的旅程DB を足しました。東海道五十三次の55の節（宿場の位置・日本橋からの道のり・最寄り駅・見どころ・難所）を GeoJSON で持ち、現代の交通でたどるときの区間と日数の目安を出します（`./tabisaki route historical --name=旧東海道 [--geojson=…]`）。研究エージェントの `search_historical_route` も宿場を位置つきで返します。中山道などは同じ形で足せます（[docs/survival-journeys.md](./docs/survival-journeys.md)、#432）
 - 最長片道切符の経路で、ある駅に途中下車して滞在したあと、その日のうちに宿のある町まで生還できるかを判定し、いちばん長く居られる時間も出すようにしました（`./tabisaki route survive --from=稚内 --stop=名寄 --arrive=10:00 --stay=120`）。時刻表（GTFS-JP）を渡すと接続スキャンで厳密に、渡さなければ目安ダイヤで判定し、そう明記します。あわせて、東海道五十三次の宿場を錨にして、現代の鉄道と徒歩で N 日に圧縮した一筆書きの旅程を組めるようにしました（`./tabisaki route tokaido --days=3 --html=tokaido.html`。宿場ごとに本陣跡・関所・一里塚などの見どころを選びます）（[docs/survival-journeys.md](./docs/survival-journeys.md)）
 - 太陽の方位と高さを手元で計算して、立ち寄りの順番を、順光や夕景で着く回り方に並べ替える「順光ルーティング」を足しました（`./tabisaki light "鎌倉でお寺と海"`）。営業時間と帰りの時刻は守り、最後が展望台や海なら夕景の時刻まで待ちます。`./tabisaki light --spot=松本城 --from=松本駅` で、その日の順光の時間・日の入り・シルエットの撮りどきが出ます。手元の API は `POST /v1/plan?opt=light`。標高データはまだ無いので、地平線は平らとみなしています（[docs/helios.md](./docs/helios.md)）

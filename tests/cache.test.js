@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { cacheApiStore, cacheKey, createCache, memoryStore, webStorageStore }
+import { cacheApiStore, cacheKey, createCache, memoryStore, redisRestStore, webStorageStore }
   from "../packages/core/src/cache.js";
 import { cachedSearch } from "../packages/core/src/tools.js";
 import worker, { resetWebSearchCache, usageOf } from "../server/worker.js";
@@ -172,6 +172,80 @@ test("中継の /web/search は、同じ語を2回目は外へ聞かず、X-Cach
       new URL(`${ORIGIN}/web/search`), 200, b.headers).items;
     assert.deepEqual(items.find((i) => i[0] === "cache"), ["cache", "/web/search hit", 1]);
     assert.ok(items.find((i) => i[0] === "cache_ms"));
+  } finally {
+    globalThis.fetch = real;
+    resetWebSearchCache();
+  }
+});
+
+// Redis（Upstash の REST）の偽物。命令の配列を受けて、{result} を返す。
+function fakeUpstash() {
+  const data = new Map();
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, auth: init.headers.Authorization, cmd: JSON.parse(init.body) });
+    const [op, key, value, , ex] = JSON.parse(init.body);
+    if (op === "GET") return Response.json({ result: data.get(key) ?? null });
+    if (op === "SET") { data.set(key, value); return Response.json({ result: "OK", ex }); }
+    if (op === "DEL") { data.delete(key); return Response.json({ result: 1 }); }
+    return Response.json({ error: "ERR unknown" });
+  };
+  return { data, calls, fetchImpl };
+}
+
+test("Redis の置き場は Upstash の REST に命令の配列を送る（#438）", async () => {
+  const up = fakeUpstash();
+  const store = redisRestStore({ url: "https://x.upstash.io/", token: "tok", ttlMs: 3600 * 1000,
+                                 fetchImpl: up.fetchImpl });
+  assert.equal(await store.get("a"), undefined);
+  await store.set("a", { v: [1, "箱根"] });
+  assert.deepEqual(await store.get("a"), { v: [1, "箱根"] });
+  assert.deepEqual(up.calls[1].cmd, ["SET", "tabisaki:cache:a", '{"v":[1,"箱根"]}', "EX", "3600"]);
+  assert.equal(up.calls[0].url, "https://x.upstash.io");
+  assert.equal(up.calls[0].auth, "Bearer tok");
+  await store.delete("a");
+  assert.equal(await store.get("a"), undefined);
+  assert.throws(() => redisRestStore({ url: "http://x", token: "t" }), /https/);
+  assert.throws(() => redisRestStore({ url: "https://x" }), /token/);
+});
+
+test("Redis が落ちていても、外れとして聞き直すだけで止まらない", async () => {
+  const store = redisRestStore({ url: "https://x.upstash.io", token: "t",
+    fetchImpl: async () => new Response("down", { status: 503 }) });
+  const cache = createCache({ layers: [store] });
+  const r = await cache.fetch("k", async () => "答え");
+  assert.equal(r.value, "答え");
+  assert.ok(cache.stats().storeErrors >= 1);
+});
+
+test("中継は UPSTASH_REDIS_REST_URL と TOKEN があれば、Redis で答えを分け合う", async () => {
+  resetWebSearchCache();
+  const ORIGIN = "https://shitianliang1000-alt.github.io";
+  const real = globalThis.fetch;
+  const up = fakeUpstash();
+  let upstream = 0;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input?.url ?? input);
+    if (url.startsWith("https://x.upstash.io")) return up.fetchImpl(url, init);
+    upstream++;
+    return new Response(JSON.stringify({ query: { search: [{ title: "白川郷", snippet: "合掌造り" }] } }),
+      { headers: { "Content-Type": "application/json" } });
+  };
+  const env = { ALLOW_ORIGIN: ORIGIN, UPSTASH_REDIS_REST_URL: "https://x.upstash.io",
+                UPSTASH_REDIS_REST_TOKEN: "tok" };
+  const ask = () => worker.fetch(new Request(`${ORIGIN}/web/search`, {
+    method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/json" },
+    body: JSON.stringify({ q: "白川郷 ライトアップ" }),
+  }), env);
+  try {
+    assert.equal((await ask()).headers.get("X-Cache"), "MISS");
+    assert.equal(up.data.size, 1);
+    assert.match([...up.data.keys()][0], /^tabisaki:web:wikipedia:/);
+    // 別のデータセンター（メモリが空）でも、Redis から返る。
+    resetWebSearchCache();
+    const b = await ask();
+    assert.equal(b.headers.get("X-Cache"), "HIT");
+    assert.equal(upstream, 1);
   } finally {
     globalThis.fetch = real;
     resetWebSearchCache();

@@ -49,7 +49,8 @@
 // v41: 順光ルーティングの packages/core/src/helios.js を足しました。
 // v42: 生還判定（接続スキャン）の packages/core/src/csa.js と、東海道の packages/core/src/tokaido.js を足しました。
 // v43: 歴史的旅程DB の packages/core/src/historical.js・historical-geo.js を足しました（#432）。
-const VERSION = "tabisaki-v43";
+// v44: 属性タグの8つの軸 packages/core/src/facets.js を足しました（#424）。
+const VERSION = "tabisaki-v44";
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 // タイルは版と関係なく残します。版を上げるたびに、見た地図が消える
@@ -224,6 +225,7 @@ const SHELL_FILES = [
   "./packages/core/src/sun.js",
   "./packages/core/src/sunny.js",
   "./packages/core/src/tags.js",
+  "./packages/core/src/facets.js",
   "./packages/core/src/tickets.js",
   "./packages/core/src/tokaido.js",
   "./packages/core/src/tools.js",

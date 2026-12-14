@@ -2,7 +2,7 @@
 // §3.2・§10、Issue #426）。
 //
 // kb は自前収集データと Wikipedia 由来テキスト（説明文・wikipedia フィールド）が
-// 混在している。派生物（tags.json / summaries.json）を含め、どの成果物のどの
+// 混在している。派生物（summaries.json など）を含め、どの成果物のどの
 // 部分にどのライセンスが掛かるかを kb/attribution.json に機械可読な形で出力し、
 // 表示側・配布側がそのまま出典表示に使えるようにする。
 //
@@ -53,7 +53,6 @@ export const SOURCES = [
 
 export const ARTIFACTS = [
   { file: "kb/spots-*.json", derivedFrom: ["kb-spots", "wikipedia", "osm"], note: "構造フィールドはプロジェクトデータ、description は Wikipedia 由来の素材を含む。osmInfo と src=osm-tourlist の座標は OpenStreetMap（ODbL。share-alike）" },
-  { file: "kb/tags-*.json", derivedFrom: ["kb-spots", "wikipedia"], note: "カテゴリ等の構造情報が主根拠だが、説明文由来の判定を含むため両出典を併記する" },
   { file: "kb/summaries.json", derivedFrom: ["kb-spots", "wikipedia"], note: "summary 文は CC BY-SA 4.0、件数等の構造部分はプロジェクトデータ" },
   { file: "kb/regions.json", derivedFrom: ["kb-spots"], note: "プロジェクトデータのみ" },
   { file: "data/bus/", derivedFrom: ["bus-gtfs"], note: "GTFS-JP を加工したもの。事業者ごとのライセンスと出典は data/bus/index.json。credits.html の一覧は tools/build_bus_timetable.py が書き直す。中継の答え（provider: bus）にも attribution を付ける" },

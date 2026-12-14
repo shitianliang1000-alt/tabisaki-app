@@ -29,6 +29,25 @@ test("美術館と博物館、寺と神社を名前で分ける", () => {
   assert.equal(categoryFix({ name: "道の駅あさひかわ", category: "観光名所" }).to, "道の駅");
 });
 
+test("「観光名所」は、名前の終わりで種類が分かれば、その分類にする（#428）", () => {
+  const fix = (name) => categoryFix({ name, category: "観光名所" })?.to ?? null;
+  assert.equal(fix("円覚寺"), "寺院");
+  assert.equal(fix("常楽院"), "寺院");
+  assert.equal(fix("トラピスト修道院"), "教会");
+  assert.equal(fix("青海神社"), "神社");
+  assert.equal(fix("三島郷土資料館"), "博物館");
+  assert.equal(fix("湯沢城"), "城");
+  assert.equal(fix("皆川城址"), "史跡");
+  assert.equal(fix("阿寒湖畔温泉"), "温泉");
+  assert.equal(fix("大倉山展望台"), "展望台");
+  assert.equal(fix("小樽三角市場"), "市場");
+  // 名前だけでは決められないもの・別の種類のものは触らない
+  assert.equal(fix("かきのき温泉はとのゆ"), null);
+  assert.equal(fix("市立病院"), null);
+  assert.equal(fix("大聖寺城下町"), null);
+  assert.equal(categoryFix({ name: "円覚寺", category: "史跡" }), null, "観光名所以外は、この規則では変えない");
+});
+
 test("別の県のエリアにぶら下がったスポットは、同じ県のいちばん近いエリアへ", () => {
   const regions = [
     { id: "katsushika", name: "葛飾区", prefecture: "東京都", lat: 35.74, lng: 139.85 },

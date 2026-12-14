@@ -58,14 +58,6 @@
    "note": "構造フィールドはプロジェクトデータ、description は Wikipedia 由来の素材を含む。osmInfo と src=osm-tourlist の座標は OpenStreetMap（ODbL。share-alike）"
   },
   {
-   "file": "kb/tags-*.json",
-   "derivedFrom": [
-    "kb-spots",
-    "wikipedia"
-   ],
-   "note": "カテゴリ等の構造情報が主根拠だが、説明文由来の判定を含むため両出典を併記する"
-  },
-  {
    "file": "kb/summaries.json",
    "derivedFrom": [
     "kb-spots",
