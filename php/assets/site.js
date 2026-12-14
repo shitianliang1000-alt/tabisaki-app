@@ -4,6 +4,13 @@
 (function () {
   "use strict";
 
+  // 0. 前の Web 版の旅程のリンク（トップ + #t=…）は、読めるページ（/trip）へ（#514）。
+  //    # の後ろはサーバーに届かないので、ここで移します。
+  if (/^#t=/.test(location.hash) && /^\/(index\.(html|php))?$/.test(location.pathname)) {
+    location.replace("/trip" + location.hash);
+    return;
+  }
+
   // 1. コードの写し取り（<figure class="code"><button class="copy">）
   document.querySelectorAll(".copy").forEach(function (btn) {
     btn.addEventListener("click", function () {

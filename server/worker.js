@@ -192,7 +192,7 @@ export default {
     // トップ（/）は tour.html（映像で見る旅さき）です。前のトップ（動く見本の紹介）は /landing に残しています。
     if (env?.ASSETS && (request.method === "GET" || request.method === "HEAD")) {
       if (isRetiredWebApp(url)) {
-        return new Response(null, { status: 301, headers: { Location: new URL("/", url.origin).href } });
+        return new Response(null, { status: 301, headers: { Location: retiredWebAppTarget(url) } });
       }
       if (url.pathname === "/") {
         const res = await env.ASSETS.fetch(new Request(new URL("/tour", url.origin), request));
@@ -220,6 +220,21 @@ export function isRetiredWebApp(url) {
   const p = url.pathname;
   return p === "/app" || p === "/app/" || p === "/index.html" || p === "/landing" || p === "/landing/"
     || (p === "/" && url.searchParams.has("p"));
+}
+
+/**
+ * やめた Web 版の入口の移し先。共有のリンク（/app?p=…・/app#t=…）は、アプリが無くても読める
+ * /trip へ（#514）。# の後ろはサーバーに届きませんが、Location に # が無ければブラウザが
+ * そのまま引き継ぎます。それ以外（/landing など）はトップへ。
+ */
+export function retiredWebAppTarget(url) {
+  const p = url.pathname;
+  const share = p === "/app" || p === "/app/" || p === "/index.html" || (p === "/" && url.searchParams.has("p"));
+  if (!share) return new URL("/", url.origin).href;
+  const to = new URL("/trip", url.origin);
+  const code = url.searchParams.get("p");
+  if (code) to.searchParams.set("p", code);
+  return to.href;
 }
 
 /**

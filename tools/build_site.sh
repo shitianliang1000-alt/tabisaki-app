@@ -25,7 +25,7 @@ dist="${1:-dist}"
 webapp="${WEBAPP:-1}"
 rm -rf "$dist"
 mkdir -p "$dist"
-cp credits.html tour.html ssh.html mobile.html api.html icon.svg mark.svg og.svg og.png \
+cp credits.html tour.html ssh.html mobile.html api.html trip.html icon.svg mark.svg og.svg og.png \
    icon-180.png icon-192.png icon-512.png icon-maskable-512.png \
    robots.txt sitemap.xml "$dist"/
 # admin/ は入れません。認証が無く、置けば誰でも開けます。
@@ -47,6 +47,9 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
 })()));
 SW
   } > "$dist"/sw.js
+  # 共有された旅程を読むページ（trip.html、#514）が読む3つだけ。旅程を組む部分は入れません。
+  mkdir -p "$dist"/js
+  cp js/trip-view.js js/snapshot.js js/transfer.js "$dist"/js/
 else
   cp index.html manifest.webmanifest sw.js "$dist"/
   cp -r js kb vendor "$dist"/
@@ -69,6 +72,8 @@ touch "$dist"/.nojekyll
 # 何かの拍子に紛れ込んだら、公開する前に止めます
 if [ -e "$dist"/admin ]; then echo "dist/admin must not be published" >&2; exit 1; fi
 # 公開サイトに Web 版（チャットの画面）が紛れ込んでいたら止めます
-if [ "$webapp" = "0" ] && { [ -e "$dist"/index.html ] || [ -e "$dist"/js ]; }; then
+# （js/ は、共有された旅程を読む trip.html の3つだけを許します。）
+if [ "$webapp" = "0" ] && { [ -e "$dist"/index.html ] || [ -e "$dist"/js/app.js ] \
+     || [ -n "$(ls "$dist"/js 2>/dev/null | grep -vxE 'trip-view\.js|snapshot\.js|transfer\.js')" ]; }; then
   echo "WEBAPP=0 なのに Web 版が入っています" >&2; exit 1
 fi

@@ -1,0 +1,21 @@
+/* 旅さき — 共有された旅程（trip.html）。色と字は tour.css・site.css の変数を使います。 */
+.trip-body { display: grid; gap: 28px; }
+.trip-day h2 { font-size: clamp(18px, 2.2vw, 22px); margin: 0 0 10px; }
+.trip-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.trip-item { display: grid; grid-template-columns: 4.2em 3.6em minmax(0, 1fr); gap: 4px 10px; align-items: baseline;
+  padding: 10px 12px; border-radius: 12px; background: var(--card, rgba(127,127,127,.08)); }
+.trip-time { font-variant-numeric: tabular-nums; font-weight: 600; }
+.trip-mark { font-size: 13px; color: var(--ink-2, inherit); white-space: nowrap; }
+.trip-what { overflow-wrap: anywhere; }
+.trip-sub { grid-column: 3; font-size: 14px; color: var(--ink-2, inherit); overflow-wrap: anywhere; }
+.trip-cond { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; }
+.trip-cond dt { font-weight: 600; }
+.trip-cond dd { margin: 0; overflow-wrap: anywhere; }
+.trip-error { padding: 14px; border-radius: 12px; border: 1px solid currentColor; }
+.trip-note { margin-top: 28px; font-size: 14px; color: var(--ink-2, inherit); }
+@media (max-width: 420px) {
+  .trip-item { grid-template-columns: 3.8em minmax(0, 1fr); }
+  .trip-mark { grid-column: 2; grid-row: 1; }
+  .trip-what { grid-column: 1 / -1; }
+  .trip-sub { grid-column: 1 / -1; }
+}

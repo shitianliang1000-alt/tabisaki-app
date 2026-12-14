@@ -18,9 +18,9 @@ test("Web 版では、いま開いている画面のリンクを渡す", () => {
   assert.equal(shareBase(webLoc, false, "https://x.workers.dev"), "https://example.workers.dev/app");
 });
 
-test("アプリでは、端末の中の出どころではなく、公開している /app を渡す", () => {
+test("アプリでは、端末の中の出どころではなく、公開している /trip（アプリが無くても読める）を渡す", () => {
   const url = shareBase(appLoc, true, "https://x.workers.dev/");
-  assert.equal(url, "https://x.workers.dev/app");
+  assert.equal(url, "https://x.workers.dev/trip");
   assert.doesNotMatch(url, /app\.tabisaki/);
 });
 

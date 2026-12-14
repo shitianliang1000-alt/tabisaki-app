@@ -23,6 +23,8 @@ body{ line-break: strict; }
 .sub-hero{
   padding: clamp(56px, 9vw, 112px) var(--pad) clamp(28px, 4vw, 44px);
   text-align: center; position: relative; isolation: isolate;
+  /* 下の光（幅 130%）で、携帯の幅だと横に 59px はみ出していました（#515） */
+  overflow-x: clip;
 }
 .sub-hero::before{
   content:""; position:absolute; z-index:-1; left:50%; top:-10%; translate:-50% 0;
