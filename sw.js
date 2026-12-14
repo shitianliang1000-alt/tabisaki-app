@@ -50,7 +50,7 @@
 // v42: 生還判定（接続スキャン）の packages/core/src/csa.js と、東海道の packages/core/src/tokaido.js を足しました。
 // v43: 歴史的旅程DB の packages/core/src/historical.js・historical-geo.js を足しました（#432）。
 // v44: 属性タグの8つの軸 packages/core/src/facets.js を足しました（#424）。
-const VERSION = "tabisaki-v44";
+const VERSION = "tabisaki-v45";
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 // タイルは版と関係なく残します。版を上げるたびに、見た地図が消える
@@ -117,6 +117,8 @@ const SHELL_FILES = [
   "./js/fit.js",
   "./js/follow.js",
   "./js/history.js",
+  "./js/consent.js",
+  "./js/trip-view.js",
   "./js/ical.js",
   "./js/voice.js",
   "./js/icons.js",
