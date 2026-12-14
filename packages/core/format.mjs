@@ -1,4 +1,4 @@
-// 組んだ旅程を、文字にする（Markdown・ふつうの文・JSON）。
+// 組んだ旅程を、文字にする（Markdown・ふつうの文・JSON・CSV）。
 // 時刻はすべて日本時間で出します（走らせる端末の時間帯によらず）。
 // 決まった文は locales/*.json から引きます（{ lang: "en" } で英語。docs/i18n.md）。
 // スポットの名前など、収録データの文は原文のままです。
@@ -97,4 +97,29 @@ export function toJson({ request, itinerary, ai }) {
     // 使ったデータの出どころ・ライセンス・書くべき表記（#426）。
     license_summary: itineraryLicenseSummary(itinerary),
   }, null, 2) + "\n";
+}
+
+/** CSV の1つの欄（「,」「"」・改行を含むものは引用し、式として読まれる頭の字は ' で止める）。 */
+export function csvCell(v) {
+  let t = v == null ? "" : String(v);
+  // 表計算ソフトが =・+・-・@ で始まる欄を式として動かすのを止めます（CSV injection）。
+  if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`;
+  return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+}
+
+/**
+ * 旅程を CSV にします（#378）。Excel・Google スプレッドシート・Notion にそのまま取り込めます。
+ * 先頭に BOM を付けるので、Excel でも字化けしません。時刻は日本時間の HH:MM です。
+ */
+export function toCsv({ itinerary }) {
+  const head = ["日目", "日付", "開始", "終了", "種類", "名前", "詳しく", "営業時間", "移動km", "推定", "出どころ"];
+  const lines = [head];
+  const date = (t) => (t ? new Date(new Date(t).getTime() + 9 * 3600e3).toISOString().slice(0, 10) : "");
+  for (const d of rows(itinerary)) {
+    for (const it of d.items) {
+      lines.push([d.n, date(d.date), it.start ? hm(it.start) : "", it.end ? hm(it.end) : "", it.kind, it.title ?? "",
+        it.detail, it.hours, it.km == null ? "" : Math.round(it.km * 10) / 10, it.estimated ? "はい" : "", (it.sources ?? []).join(" ")]);
+    }
+  }
+  return "\ufeff" + lines.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }

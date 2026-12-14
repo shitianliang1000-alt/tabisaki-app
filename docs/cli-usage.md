@@ -47,7 +47,7 @@ Web 版と同じエンジン（`packages/core/src/`）で組むので、AI を�
 | `--back=<HH:MM>` | 20:00 | 最終日に出発地へ帰り着く時刻 |
 | `--kb=<名前>` | なし | ユーザーKB（`~/.tabisaki/kbs/<名前>/`）を公式の収録に重ねて組む（[docs/user-kb.md](./user-kb.md)） |
 | `--transport=<手段>` | any | `any` / `transit`（電車・バス）/ `car` / `walk` / `local`（普通列車だけ） |
-| `--output=<形式>` | markdown | `markdown` / `text` / `json` / `ics`（カレンダー） |
+| `--output=<形式>` | markdown | `markdown` / `text` / `json` / `ics`（カレンダー） / `csv`（表計算。[integrations.md](./integrations.md)） |
 | `--lang=<言語>` | ja | `ja` / `en`。環境変数 `TABISAKI_LANG` でも決められます（[i18n.md](i18n.md)）。地名やスポットの名前は原文のままです |
 
 時刻はすべて日本時間です（端末の時間帯によりません）。
@@ -127,6 +127,7 @@ Web 版と同じエンジン（`packages/core/src/`）で組むので、AI を�
 
 ```sh
 ./tabisaki plan "温泉" --output=ics > trip.ics                       # カレンダーに取り込むファイル
+./tabisaki plan "温泉" --output=csv > trip.csv                       # Excel・スプレッドシートで開く表
 ./tabisaki sync "温泉" --caldav-url=https://…/calendars/me/travel/   # CalDAV に直接（確かめてから書く）
 ./tabisaki voice-plan wish.wav                                      # 手元の whisper.cpp で声を文字にして組む
 ```

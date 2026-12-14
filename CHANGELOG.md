@@ -8,6 +8,8 @@
 
 ## まだ版にしていない変更
 
+- 旅程を CSV で書き出せるようにしました（`./tabisaki plan … --output=csv`）。Excel・Google スプレッドシート・Notion にそのまま取り込めます（[docs/integrations.md](./docs/integrations.md)、#378）
+- ほかのアプリから旅程づくりを呼ぶ JavaScript の SDK（`packages/sdk`、型つき・やり直しとエラーの形を決めたもの）を足しました（[docs/sdk.md](./docs/sdk.md)、#377）
 - 分類が「観光名所」のままだったスポットのうち、名前で種類がはっきり分かる 654 件を、寺院・神社・博物館・城・温泉・展望台・市場などに直しました。エリアページの「名前と分類の食い違い」は 1,137 件から 561 件に減りました。説明なし・短い・食い違いの割合が基準より悪くなったら、CI で止まります（[docs/area-quality.md](./docs/area-quality.md)、#428）
 - チャットのネット検索で、Brave の LLM Context API を使えるようにしました（中継に `BRAVE_API_KEY` を入れたとき）。本文から抜いた文を1回の往復で受け取るので速く、断られたら Tavily → Wikipedia と下ります。中継の検索の控えは、Upstash の Redis を設定すれば全部のデータセンターで分け合えます（[docs/cache.md](./docs/cache.md)、#438）
 - スポットの属性タグを8つの軸（すること・場所の性格・時間帯と季節・行きかた・誰と・体の負担・料金・特別）にまとめ、収録の全スポットに付くようにしました。分類・説明文・名前・OpenStreetMap の料金と車いす情報から付けます。`./tabisaki kb tags` で一覧と件数、`--tag=activity:bathing,time:autumn` で絞り込めます。付きかたと誤りの疑いは `node tools/tag_report.mjs` で数えます。使われていなかった `kb/tags-*.json`（約4MB）と `tools/auto_tag.mjs` は消しました（[docs/tags.md](./docs/tags.md)、#424）

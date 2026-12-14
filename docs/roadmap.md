@@ -73,7 +73,7 @@
 |---|---|---|
 | プラグインの仕組み（[plugins.md](./plugins.md)） | 🚧 一部（データだけの第1版: ひな形と除外。CLI で使える） | #375 |
 | 公開 API の認証・回数の制限（[api.md](./api.md)） | ✅ ある（鍵・回数・CORS・Host の確かめ） | #376 |
-| JS/TS・Python の SDK | 📝 計画 | #377 |
-| 書き出し・外部サービス連携の順番 | 📝 計画 | #378 |
+| JS/TS・Python の SDK | ✅ JS（型つき）を `packages/sdk` に。Python は API を直接（[sdk.md](./sdk.md)） | #377 |
+| 書き出し・外部サービス連携の順番 | ✅ CSV 書き出しを足し、順番を決めた（[integrations.md](./integrations.md)） | #378 |
 | 携帯アプリ化（Capacitor で Android の apk を作れる。iOS は Xcode で。[mobile.md](./mobile.md)） | 🚧 一部（試験版。ストアはまだ） | #385 |
 | 公共交通オープンデータ（ODPT）の時刻表との連携 | 📝 計画 | — |

@@ -410,7 +410,7 @@ export async function toIcs(result, opts = {}) {
 }
 
 export { loadPlugins, scanPlugins, pluginDir, validateManifest, PLUGIN_API } from "./plugins.mjs";
-export { toMarkdown, toPlainText, toJson } from "./format.mjs";
+export { toMarkdown, toPlainText, toJson, toCsv } from "./format.mjs";
 export { LANGS, SOURCE_LANG, pickLang, createI18n, localizeSpot, sourceHash } from "./i18n.mjs";
 export { resolveLang } from "./locales.mjs";
 export * as userkb from "./userkb.mjs";
