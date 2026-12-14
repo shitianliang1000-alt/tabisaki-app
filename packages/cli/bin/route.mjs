@@ -1,6 +1,7 @@
 // tabisaki route — 東海道タイムスリップ縦断と、最長片道切符の「生還」判定（docs/survival-journeys.md）
 //
 //     ./tabisaki route tokaido --days=3 [--html=tokaido.html]
+//     ./tabisaki route historical --name=東海道五十三次 [--geojson=tokaido.geojson]
 //     ./tabisaki route survive --from=稚内 --stop=名寄 --arrive=10:00 --stay=120 [--timetable=<GTFSのフォルダ> --date=2026-12-12]
 
 import { writeFile } from "node:fs/promises";
@@ -9,6 +10,10 @@ export const ROUTE_HELP = `使いかた:
   tabisaki route tokaido [--days=3] [--stay=60] [--start=09:00] [--end=18:30] [--html=<file>] [--output=text|json]
       東海道五十三次の宿場を錨にして、現代の鉄道と徒歩で N 日に圧縮した一筆書きの旅程を組みます。
       宿場ごとに、まわりの収録スポット（本陣跡・関所・一里塚・寺社・城）から見どころを選びます。
+
+  tabisaki route historical --name=<街道> [--geojson=<file>] [--output=text|json]
+      歴史的旅程DB（東海道五十三次。中山道は準備中）の宿場（位置・道のり・最寄り駅・見どころ）と、
+      現代の交通でたどるときの区間・日数の目安を出します。--geojson で宿場の GeoJSON を書きます。
 
   tabisaki route survive --stop=<駅> --arrive=<HH:MM> --stay=<分> [--from=<最長片道の出発駅>]
                          [--timetable=<GTFSのフォルダ> --date=<YYYY-MM-DD>] [--headway=90] [--output=text|json]
@@ -19,7 +24,7 @@ export const ROUTE_HELP = `使いかた:
 外へは通信しません。
 `;
 
-const OPTIONS = new Set(["days", "stay", "start", "end", "html", "output", "stop", "arrive", "from", "timetable", "date", "headway", "deadline"]);
+const OPTIONS = new Set(["days", "stay", "start", "end", "html", "output", "stop", "arrive", "from", "timetable", "date", "headway", "deadline", "name", "geojson"]);
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -72,6 +77,30 @@ export async function runRoute(argv, { stdout, stderr }) {
     }
     lines.push("", `目安: ${r.approximations.join("。")}。`);
     if (opts.html) lines.push(`ページ: ${opts.html}`);
+    stdout.write(lines.join("\n") + "\n");
+    return 0;
+  }
+
+  if (sub === "historical") {
+    const h = await import("../../core/src/historical.js");
+    const d = h.describeHistoricalRoute(opts.name ?? "東海道五十三次");
+    if (!d) { stderr.write(`知らない街道です: ${opts.name}（いまは ${h.HISTORICAL_ROUTES.map((r) => r.name).join("・")}）\n`); return 2; }
+    if (opts.geojson) {
+      const { HISTORICAL_GEO } = await import("../../core/src/historical-geo.js");
+      if (!HISTORICAL_GEO[d.id]) { stderr.write(`${d.name} の宿場のデータはまだありません\n`); return 1; }
+      await writeFile(opts.geojson, JSON.stringify(HISTORICAL_GEO[d.id], null, 1) + "\n");
+    }
+    if (output === "json") { stdout.write(JSON.stringify(d, null, 2) + "\n"); return 0; }
+    if (d.status !== "ready") { stdout.write(`${d.name}: ${d.note}\n`); return 0; }
+    const m = d.modern;
+    const lines = [`${d.name}（${d.from}〜${d.to}・約${m.totalKm}km・${d.stations.length}の節）`,
+      `  江戸の旅人は約${m.edoDays}日。歩き通すなら1日${m.walkKmPerDay}kmで約${m.walkDays}日、鉄道と徒歩で選んでたどるなら${m.railDays.recommended}日ほど（tabisaki route tokaido --days=N）`, "", "宿場"];
+    for (const s of d.stations) {
+      lines.push(`  ${String(s.km).padStart(5)}km ${s.name}${s.station ? `（${s.station}${s.approx ? "・位置はおおよそ" : s.proxy ? "・近くの駅で代用" : ""}）` : ""}${s.pass ? ` — ${s.pass}` : ""}`);
+    }
+    lines.push("", "現代の交通（主な鉄道・バスの目安）");
+    for (const sec of m.sections) lines.push(`  ${sec.from} → ${sec.to}: ${sec.modern}（${sec.note}）`);
+    if (opts.geojson) lines.push("", `GeoJSON: ${opts.geojson}`);
     stdout.write(lines.join("\n") + "\n");
     return 0;
   }

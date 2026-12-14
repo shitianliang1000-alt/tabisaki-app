@@ -6,7 +6,7 @@ import { assetsLoader, BUS_ASSET_DIR } from "./bus.js";
 import { privateKbHandler } from "./private-kb.js";
 import { DATA_API_PREFIX, DATA_ASSET_DIR, serveDataApi } from "./data-api.js";
 import { askOwnModel, ownModelConfigured, ownModelFallbackAllowed, pickSource } from "./own-model.js";
-import { cacheApiStore, cacheKey, createCache, memoryStore } from "../packages/core/src/cache.js";
+import { cacheApiStore, cacheKey, createCache, memoryStore, redisRestStore } from "../packages/core/src/cache.js";
 import { dailyLimit, jstDay, rateKey, secondsToJstMidnight } from "./relay-guard.js";
 
 // 末尾の「/」をすべて外す。/\/+$/ は「/」が続く長い文字列で遅くなる
@@ -280,6 +280,8 @@ async function overviewFor(env, selfOrigin) {
       MAPS_API_KEY: hasSecret(env, "MAPS_API_KEY"),
       GITHUB_TOKEN: hasSecret(env, "GITHUB_TOKEN"),
       TAVILY_API_KEY: hasSecret(env, "TAVILY_API_KEY"),
+      BRAVE_API_KEY: hasSecret(env, "BRAVE_API_KEY"),
+      UPSTASH_REDIS: hasSecret(env, "UPSTASH_REDIS_REST_URL") && hasSecret(env, "UPSTASH_REDIS_REST_TOKEN"),
     },
     bindings: {
       AI: Boolean(env?.AI), RATE: Boolean(env?.RATE),
@@ -466,9 +468,13 @@ export function metricRecord(event, detail, extra = {}) {
 // Gemma は Google 検索の道具（google_search）を受け取りません。そこで、
 // 検索はこの中継が代わりにして、短い抜き書きだけを Gemma に渡します。
 //
+//   BRAVE_API_KEY があれば  … Brave の LLM Context API（#438。1回で、本文から
+//                              抜いた文を返すので、ページを読みに行く往復が要らない）
 //   TAVILY_API_KEY があれば … Tavily（ふつうのウェブ検索。月1,000回まで無料、
 //                              カード登録なし。https://app.tavily.com）
-//   無ければ               … 日本語版 Wikipedia の検索（キー不要・無料）
+//   どちらも無ければ       … 日本語版 Wikipedia の検索（キー不要・無料）
+//
+// 上の順に使い、使えなかったら（枠切れ・断られた・落ちている）次へ下ります。
 //
 // 枠（TPM）が少ないので、返すのは3件・1件あたり200字までです。
 // 同じ語は1日のあいだ覚えておき、取りに行きません。
@@ -477,6 +483,10 @@ const WEB_SNIPPET = 200;
 const WEB_QUERY_MAX = 80;
 const WIKI_API = "https://ja.wikipedia.org/w/api.php";
 const TAVILY_URL = "https://api.tavily.com/search";
+const BRAVE_LLM_URL = "https://api.search.brave.com/res/v1/llm/context";
+// Brave は抜き書きの量を語の数（トークン）で決めます。いちばん少ない 1024 にして、
+// こちらでさらに3件・200字に切ります。
+const BRAVE_TOKENS = 1024;
 
 /** 検索の抜き書きを、渡せる形に整えます（タグ・空白を落とし、字数を切る）。 */
 export function cleanSnippet(s, max = WEB_SNIPPET) {
@@ -509,21 +519,50 @@ export function tavilyResults(data) {
                    snippet: cleanSnippet(plain(r.content)) }));
 }
 
+/** Brave LLM Context の返事を {title, url, snippet} に。https のものだけ。 */
+export function braveResults(data) {
+  const items = [...(data?.grounding?.poi ? [data.grounding.poi] : []),
+                 ...(data?.grounding?.generic ?? [])];
+  const seen = new Set();
+  return items
+    .filter((r) => /^https:\/\//i.test(String(r?.url ?? "")) && !seen.has(r.url) && seen.add(r.url))
+    .slice(0, WEB_RESULTS)
+    // 抜き書きは文のことも、表などを JSON にした文字列のこともあります。どちらも字として扱います。
+    .map((r) => ({ title: cleanSnippet(plain(r.title || data?.sources?.[r.url]?.title || r.url), 80),
+                   url: String(r.url),
+                   snippet: cleanSnippet(plain((r.snippets ?? []).map(String).join(" "))) }));
+}
+
+/** 鍵の入り具合から、使う検索先の順を決めます。 */
+export function webEngines(env) {
+  return [hasSecret(env, "BRAVE_API_KEY") && "brave", hasSecret(env, "TAVILY_API_KEY") && "tavily", "wikipedia"]
+    .filter(Boolean);
+}
+
 function plain(s) {
   return String(s ?? "").replace(/[<>]/g, " ");
 }
 
-// 検索の控え（packages/core/src/cache.js。Redis は使いません）。
+// 検索の控え（packages/core/src/cache.js）。
 // 前から順に、この Worker のメモリ（同じ入れ物の中だけ・すぐ）、
-// Cloudflare の Cache API（データセンターごと・1日）を見ます。
+// Cloudflare の Cache API（データセンターごと・1日）、
+// UPSTASH_REDIS_REST_URL と UPSTASH_REDIS_REST_TOKEN があれば Redis（全部のデータセンターで共通・1日）を見ます。
 const WEB_TTL_MS = 24 * 3600 * 1000;
 let webCacheLayers = null;
-function webSearchCache() {
+function webSearchCache(env) {
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  if (!webCacheLayers || webCacheLayers.cache !== cache) {
+  const redisUrl = hasSecret(env, "UPSTASH_REDIS_REST_URL") && hasSecret(env, "UPSTASH_REDIS_REST_TOKEN")
+    ? env.UPSTASH_REDIS_REST_URL.trim() : "";
+  if (!webCacheLayers || webCacheLayers.cache !== cache || webCacheLayers.redisUrl !== redisUrl) {
     const layers = [memoryStore({ maxEntries: 300 })];
     if (cache) layers.push(cacheApiStore(cache, { base: "https://web.search/v2/", ttlMs: WEB_TTL_MS }));
-    webCacheLayers = { cache, store: createCache({ ttlMs: WEB_TTL_MS, layers }) };
+    if (redisUrl) {
+      try {
+        layers.push(redisRestStore({ url: redisUrl, token: env.UPSTASH_REDIS_REST_TOKEN.trim(),
+                                     prefix: "tabisaki:web:", ttlMs: WEB_TTL_MS }));
+      } catch { /* https でない URL などは、Redis 無しで続けます */ }
+    }
+    webCacheLayers = { cache, redisUrl, store: createCache({ ttlMs: WEB_TTL_MS, layers }) };
   }
   return webCacheLayers.store;
 }
@@ -537,13 +576,14 @@ async function webSearch(request, env, ctx) {
   const body = await readJson(request);
   const q = cleanSnippet(body?.q, WEB_QUERY_MAX).replace(/…$/, "");
   if (!q) return text("検索語がありません", 400);
-  const want = hasSecret(env, "TAVILY_API_KEY") ? "tavily" : "wikipedia";
+  const engines = webEngines(env);
+  const want = engines[0];
   let failed = null;
-  const { value, hit, ms } = await webSearchCache().fetch(`${want}:${cacheKey(q)}`, async () => {
-    const out = await askWebSearch(q, env, want);
+  const { value, hit, ms } = await webSearchCache(env).fetch(`${want}:${cacheKey(q)}`, async () => {
+    const out = await askWebSearch(q, env, engines);
     if (!out.ok) failed = out.res;
     return out.ok ? out : undefined;
-  // 切り替えたときの答えは、覚えておきません（Tavily が戻れば、そちらで聞き直します）。
+  // 切り替えたときの答えは、覚えておきません（上の検索先が戻れば、そちらで聞き直します）。
   }, { keep: (v) => v.engine === want });
   // 検索先の失敗はそのまま返します（同時に頼まれた分は、待っていた側も失敗です）。
   if (failed) return passthrough(failed, "wikipedia");
@@ -559,35 +599,52 @@ async function webSearch(request, env, ctx) {
 }
 
 /** 検索先に聞きます。{ok, engine, results} か、失敗なら {ok: false, res}。 */
-async function askWebSearch(q, env, want) {
-  // Tavily の無料枠（月1,000回）は、使う人全員で1つです。人ごとの枠
+async function askWebSearch(q, env, engines) {
+  // Brave・Tavily の枠は、使う人全員で1つです。人ごとの枠
   // （/web/search は paid 側で1点）では守れないので、使い切った・断られた・
-  // 落ちているときは、Wikipedia に切り替えて答えます。
-  let engine = want;
-  let res = null;
-  if (want === "tavily") {
-    res = await fetch(TAVILY_URL, {
+  // 落ちているときは、次の検索先（最後は Wikipedia）に切り替えて答えます。
+  for (const engine of engines) {
+    const res = await askEngine(engine, q, env).catch(() => null);
+    const last = engine === "wikipedia";
+    if (!res) { if (last) return { ok: false, res: fail(502, "UPSTREAM_ERROR", "検索できませんでした。", { service: engine, retryable: true }) }; continue; }
+    if (!res.ok) { if (last) return { ok: false, res }; continue; }
+    const data = await res.json().catch(() => null);
+    if (!data) { if (last) return { ok: false, res: fail(502, "UPSTREAM_ERROR", "検索の返事が読めませんでした。", { service: engine, retryable: true }) }; continue; }
+    const results = engine === "brave" ? braveResults(data)
+      : engine === "tavily" ? tavilyResults(data) : wikiResults(data);
+    return { ok: true, engine, results };
+  }
+  return { ok: false, res: fail(502, "UPSTREAM_ERROR", "検索できませんでした。", { service: "wikipedia", retryable: true }) };
+}
+
+function askEngine(engine, q, env) {
+  if (engine === "brave") {
+    return fetch(BRAVE_LLM_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json",
+                 "X-Subscription-Token": env.BRAVE_API_KEY },
+      body: JSON.stringify({ q, country: "JP", search_lang: "jp", maximum_number_of_tokens: BRAVE_TOKENS,
+                             context_threshold_mode: "balanced" }),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+  }
+  if (engine === "tavily") {
+    return fetch(TAVILY_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.TAVILY_API_KEY}` },
       body: JSON.stringify({ query: q, max_results: WEB_RESULTS, search_depth: "basic",
                              include_answer: false, include_images: false }),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    }).catch(() => null);
-    if (!res?.ok) { engine = "wikipedia"; res = null; }
-  }
-  if (!res) {
-    const u = new URL(WIKI_API);
-    for (const [k, v] of Object.entries({ action: "query", list: "search", srsearch: q,
-      srlimit: String(WEB_RESULTS), format: "json", utf8: "1", origin: "*" })) u.searchParams.set(k, v);
-    res = await fetch(u, {
-      // Wikimedia は、名乗らない呼び出しを断ることがあります。
-      headers: { "User-Agent": "tabisaki/1.0 (https://tabisaki-github-io.shitianliang1000.workers.dev/)" },
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
   }
-  if (!res.ok) return { ok: false, res };
-  const data = await res.json();
-  return { ok: true, engine, results: engine === "tavily" ? tavilyResults(data) : wikiResults(data) };
+  const u = new URL(WIKI_API);
+  for (const [k, v] of Object.entries({ action: "query", list: "search", srsearch: q,
+    srlimit: String(WEB_RESULTS), format: "json", utf8: "1", origin: "*" })) u.searchParams.set(k, v);
+  return fetch(u, {
+    // Wikimedia は、名乗らない呼び出しを断ることがあります。
+    headers: { "User-Agent": "tabisaki/1.0 (https://tabisaki-github-io.shitianliang1000.workers.dev/)" },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
 }
 
 /** 鍵が入っているか（値は見せません）。 */

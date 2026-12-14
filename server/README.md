@@ -49,6 +49,11 @@ npx wrangler secret put GEMINI_API_KEY
 npx wrangler secret put MAPS_API_KEY
 # 任意: チャットのネット検索をウェブ全体にする（無ければ Wikipedia だけ）
 npx wrangler secret put TAVILY_API_KEY
+# 任意: Brave の LLM Context API（あれば Tavily より先に使う。#438）
+npx wrangler secret put BRAVE_API_KEY
+# 任意: 検索の控えを全部のデータセンターで分け合う（Upstash Redis の REST。#438）
+npx wrangler secret put UPSTASH_REDIS_REST_URL
+npx wrangler secret put UPSTASH_REDIS_REST_TOKEN
 # 任意: 乗り換え検索の API（docs/transit-apis.md）
 npx wrangler secret put EKISPERT_API_KEY
 npx wrangler secret put NAVITIME_RAPIDAPI_KEY

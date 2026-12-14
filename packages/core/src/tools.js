@@ -30,6 +30,7 @@ import { orderByRoute } from "./crowd.js";
 import { travelMinutes } from "./geo.js";
 import { findPlace } from "./places.js";
 import { KNOWN_JOURNEYS, NATIONAL_ROUTES, readJourney } from "./journeys.js";
+import { describeHistoricalRoute } from "./historical.js";
 import { onlySpots } from "./notaspot.js";
 import { detectSpecial } from "./special.js";
 import { canWebSearch, webSearch } from "./ai.js";
@@ -359,15 +360,20 @@ const HISTORICAL = new Set(["東海道五十三次", "中山道"]);
 
 export const searchHistoricalRouteTool = {
   name: "search_historical_route",
-  description: "旧街道・古道（東海道五十三次・中山道など）の沿う宿場町を調べる",
+  description: "旧街道・古道（東海道五十三次・中山道など）の沿う街と宿場（位置・道のり・現代の交通の目安）を調べる",
   input: {
     type: "object", additionalProperties: false, required: ["name"],
     properties: { name: { type: "string", minLength: 1, maxLength: 40 } },
   },
-  output: { type: "object", properties: { found: { type: "boolean" }, along: { type: "array" } } },
+  output: { type: "object", properties: { found: { type: "boolean" }, along: { type: "array" }, stations: { type: "array" }, modern: { type: "object" } } },
   async run({ name }) {
     const j = KNOWN_JOURNEYS.find((k) => HISTORICAL.has(k.name) && (k.re.test(name) || k.name === name));
-    if (j) return { found: true, name: j.name, meaning: j.meaning, along: j.along };
+    // 歴史的旅程DB（historical.js）に宿場の表がある街道は、宿場の位置と現代の交通の目安も返します。
+    const db = describeHistoricalRoute(j?.name ?? name);
+    if (j) {
+      return { found: true, name: j.name, meaning: j.meaning, along: j.along,
+        stations: db?.stations ?? [], modern: db?.modern ?? null, ...(db?.note ? { note: db.note } : {}) };
+    }
     const route = /(?:国道|R)\s*(\d{1,3})/.exec(name);
     if (route && NATIONAL_ROUTES[route[1]]) {
       const r = NATIONAL_ROUTES[route[1]];

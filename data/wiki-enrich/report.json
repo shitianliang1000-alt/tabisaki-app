@@ -1,0 +1,432 @@
+{
+ "generatedBy": "tools/enrich_wikipedia.mjs",
+ "total": 40843,
+ "counts": {
+  "linked": 21897,
+  "ok": 21866,
+  "spotScope": 21709,
+  "description": 21708,
+  "image": 20492,
+  "coords": 21415
+ },
+ "rates": {
+  "linked": 53.6,
+  "ok": 53.5,
+  "spotScope": 53.2,
+  "description": 53.1,
+  "image": 50.2,
+  "coords": 52.4
+ },
+ "reasons": {
+  "no_title": {
+   "count": 18946,
+   "label": "記事が結び付いていない"
+  },
+  "no_image": {
+   "count": 820,
+   "label": "記事に代表写真が無い"
+  },
+  "image_not_free": {
+   "count": 407,
+   "label": "代表写真のライセンスが使えない（NC・ND・不明）"
+  },
+  "no_coords": {
+   "count": 297,
+   "label": "記事に座標が無い"
+  },
+  "area_article": {
+   "count": 157,
+   "label": "記事がスポットより広い（市町村など）"
+  },
+  "disambiguation": {
+   "count": 20,
+   "label": "記事が曖昧さ回避のページ"
+  },
+  "missing": {
+   "count": 11,
+   "label": "記事が見つからない（削除・改名）"
+  },
+  "no_extract": {
+   "count": 2,
+   "label": "説明文が取れない"
+  }
+ },
+ "byShard": {
+  "wiki-jp01-hokkaido.json": {
+   "linked": 59.3,
+   "ok": 59.2,
+   "spotScope": 58.3,
+   "description": 58.3,
+   "image": 54.5,
+   "coords": 58
+  },
+  "wiki-jp02-aomori.json": {
+   "linked": 42.5,
+   "ok": 42.5,
+   "spotScope": 42.1,
+   "description": 42.1,
+   "image": 39.8,
+   "coords": 41.1
+  },
+  "wiki-jp03-iwate.json": {
+   "linked": 32.9,
+   "ok": 32.9,
+   "spotScope": 32.5,
+   "description": 32.5,
+   "image": 30.2,
+   "coords": 32.3
+  },
+  "wiki-jp04-miyagi.json": {
+   "linked": 72.6,
+   "ok": 72.6,
+   "spotScope": 72.4,
+   "description": 72.4,
+   "image": 67.7,
+   "coords": 71.6
+  },
+  "wiki-jp05-akita.json": {
+   "linked": 61.8,
+   "ok": 61.8,
+   "spotScope": 61.6,
+   "description": 61.6,
+   "image": 60.2,
+   "coords": 60.8
+  },
+  "wiki-jp06-yamagata.json": {
+   "linked": 78.5,
+   "ok": 78.5,
+   "spotScope": 78,
+   "description": 78,
+   "image": 72.8,
+   "coords": 77.6
+  },
+  "wiki-jp07-fukushima.json": {
+   "linked": 80.2,
+   "ok": 80.2,
+   "spotScope": 80,
+   "description": 80,
+   "image": 75.2,
+   "coords": 79.5
+  },
+  "wiki-jp08-ibaraki.json": {
+   "linked": 45.7,
+   "ok": 45.7,
+   "spotScope": 45.5,
+   "description": 45.5,
+   "image": 41.9,
+   "coords": 44.7
+  },
+  "wiki-jp09-tochigi.json": {
+   "linked": 35.9,
+   "ok": 35.8,
+   "spotScope": 35.2,
+   "description": 35.2,
+   "image": 33.4,
+   "coords": 34.8
+  },
+  "wiki-jp10-gunma.json": {
+   "linked": 48,
+   "ok": 48,
+   "spotScope": 47.6,
+   "description": 47.6,
+   "image": 45.6,
+   "coords": 47
+  },
+  "wiki-jp11-saitama.json": {
+   "linked": 75.8,
+   "ok": 75.7,
+   "spotScope": 75.5,
+   "description": 75.5,
+   "image": 73.3,
+   "coords": 75.1
+  },
+  "wiki-jp12-chiba.json": {
+   "linked": 57.9,
+   "ok": 57.6,
+   "spotScope": 56.4,
+   "description": 56.4,
+   "image": 53,
+   "coords": 55
+  },
+  "wiki-jp13-tokyo.json": {
+   "linked": 82.9,
+   "ok": 82.9,
+   "spotScope": 82.6,
+   "description": 82.6,
+   "image": 79.9,
+   "coords": 82.2
+  },
+  "wiki-jp14-kanagawa.json": {
+   "linked": 64.6,
+   "ok": 64.3,
+   "spotScope": 63.8,
+   "description": 63.8,
+   "image": 60.8,
+   "coords": 63.3
+  },
+  "wiki-jp15-niigata.json": {
+   "linked": 37.8,
+   "ok": 37.7,
+   "spotScope": 37.7,
+   "description": 37.7,
+   "image": 36.1,
+   "coords": 36.9
+  },
+  "wiki-jp16-toyama.json": {
+   "linked": 51.2,
+   "ok": 50.8,
+   "spotScope": 50.3,
+   "description": 50.3,
+   "image": 45.3,
+   "coords": 49.8
+  },
+  "wiki-jp17-ishikawa.json": {
+   "linked": 36.7,
+   "ok": 36.7,
+   "spotScope": 36.4,
+   "description": 36.4,
+   "image": 32.9,
+   "coords": 35.2
+  },
+  "wiki-jp18-fukui.json": {
+   "linked": 51.3,
+   "ok": 50.8,
+   "spotScope": 50.6,
+   "description": 50.6,
+   "image": 48.1,
+   "coords": 50.6
+  },
+  "wiki-jp19-yamanashi.json": {
+   "linked": 45.3,
+   "ok": 45.3,
+   "spotScope": 44.8,
+   "description": 44.8,
+   "image": 41.6,
+   "coords": 44.4
+  },
+  "wiki-jp20-nagano.json": {
+   "linked": 34,
+   "ok": 33.9,
+   "spotScope": 33.2,
+   "description": 33.2,
+   "image": 31.5,
+   "coords": 32.7
+  },
+  "wiki-jp21-gifu.json": {
+   "linked": 63,
+   "ok": 63,
+   "spotScope": 62.5,
+   "description": 62.5,
+   "image": 60.2,
+   "coords": 61.6
+  },
+  "wiki-jp22-shizuoka.json": {
+   "linked": 74.1,
+   "ok": 74.1,
+   "spotScope": 73.7,
+   "description": 73.7,
+   "image": 69.4,
+   "coords": 73
+  },
+  "wiki-jp23-aichi.json": {
+   "linked": 74.3,
+   "ok": 74.3,
+   "spotScope": 74.1,
+   "description": 74.1,
+   "image": 72.6,
+   "coords": 72.9
+  },
+  "wiki-jp24-mie.json": {
+   "linked": 37.8,
+   "ok": 37.8,
+   "spotScope": 37.3,
+   "description": 37.3,
+   "image": 35.7,
+   "coords": 36.7
+  },
+  "wiki-jp25-shiga.json": {
+   "linked": 50.5,
+   "ok": 50.5,
+   "spotScope": 50.5,
+   "description": 50.4,
+   "image": 49.2,
+   "coords": 50.3
+  },
+  "wiki-jp26-kyoto.json": {
+   "linked": 63.8,
+   "ok": 63.7,
+   "spotScope": 63.5,
+   "description": 63.5,
+   "image": 61.1,
+   "coords": 62.9
+  },
+  "wiki-jp27-osaka.json": {
+   "linked": 79.6,
+   "ok": 79.6,
+   "spotScope": 79.2,
+   "description": 79.2,
+   "image": 76.5,
+   "coords": 77.4
+  },
+  "wiki-jp28-hyogo.json": {
+   "linked": 77.5,
+   "ok": 77.3,
+   "spotScope": 77.1,
+   "description": 77.1,
+   "image": 73.5,
+   "coords": 75.5
+  },
+  "wiki-jp29-nara.json": {
+   "linked": 73.5,
+   "ok": 73.5,
+   "spotScope": 73.5,
+   "description": 73.5,
+   "image": 70,
+   "coords": 72.8
+  },
+  "wiki-jp30-wakayama.json": {
+   "linked": 63.7,
+   "ok": 63.7,
+   "spotScope": 63.5,
+   "description": 63.5,
+   "image": 60.3,
+   "coords": 63.5
+  },
+  "wiki-jp31-tottori.json": {
+   "linked": 47.7,
+   "ok": 47.7,
+   "spotScope": 47.7,
+   "description": 47.7,
+   "image": 46.4,
+   "coords": 47.1
+  },
+  "wiki-jp32-shimane.json": {
+   "linked": 31.9,
+   "ok": 31.9,
+   "spotScope": 31.9,
+   "description": 31.9,
+   "image": 29.5,
+   "coords": 31.6
+  },
+  "wiki-jp33-okayama.json": {
+   "linked": 43.4,
+   "ok": 43.4,
+   "spotScope": 43,
+   "description": 43,
+   "image": 39.2,
+   "coords": 41.3
+  },
+  "wiki-jp34-hiroshima.json": {
+   "linked": 71.8,
+   "ok": 71.6,
+   "spotScope": 71.3,
+   "description": 71.3,
+   "image": 62.8,
+   "coords": 71.1
+  },
+  "wiki-jp35-yamaguchi.json": {
+   "linked": 35.6,
+   "ok": 35.6,
+   "spotScope": 35.3,
+   "description": 35.3,
+   "image": 32.4,
+   "coords": 32.9
+  },
+  "wiki-jp36-tokushima.json": {
+   "linked": 68.7,
+   "ok": 68.3,
+   "spotScope": 67.7,
+   "description": 67.7,
+   "image": 65,
+   "coords": 66.5
+  },
+  "wiki-jp37-kagawa.json": {
+   "linked": 58.2,
+   "ok": 58.2,
+   "spotScope": 57.2,
+   "description": 57.2,
+   "image": 53.7,
+   "coords": 56.2
+  },
+  "wiki-jp38-ehime.json": {
+   "linked": 54.7,
+   "ok": 54.7,
+   "spotScope": 54.7,
+   "description": 54.7,
+   "image": 51.3,
+   "coords": 54.6
+  },
+  "wiki-jp39-kochi.json": {
+   "linked": 59.8,
+   "ok": 59.8,
+   "spotScope": 59.5,
+   "description": 59.5,
+   "image": 56,
+   "coords": 57.1
+  },
+  "wiki-jp40-fukuoka.json": {
+   "linked": 35.4,
+   "ok": 35.3,
+   "spotScope": 34.7,
+   "description": 34.7,
+   "image": 32.6,
+   "coords": 34.4
+  },
+  "wiki-jp41-saga.json": {
+   "linked": 42.9,
+   "ok": 42.9,
+   "spotScope": 42.6,
+   "description": 42.6,
+   "image": 38.5,
+   "coords": 41.2
+  },
+  "wiki-jp42-nagasaki.json": {
+   "linked": 38.1,
+   "ok": 38.1,
+   "spotScope": 38.1,
+   "description": 38.1,
+   "image": 34.2,
+   "coords": 35.7
+  },
+  "wiki-jp43-kumamoto.json": {
+   "linked": 37.4,
+   "ok": 37.3,
+   "spotScope": 36.9,
+   "description": 36.9,
+   "image": 32.6,
+   "coords": 35.7
+  },
+  "wiki-jp44-oita.json": {
+   "linked": 42.4,
+   "ok": 42.4,
+   "spotScope": 41.7,
+   "description": 41.7,
+   "image": 35.3,
+   "coords": 41.2
+  },
+  "wiki-jp45-miyazaki.json": {
+   "linked": 41.8,
+   "ok": 41.8,
+   "spotScope": 41.3,
+   "description": 41.3,
+   "image": 39,
+   "coords": 41.3
+  },
+  "wiki-jp46-kagoshima.json": {
+   "linked": 35.1,
+   "ok": 35.1,
+   "spotScope": 34.8,
+   "description": 34.8,
+   "image": 30.8,
+   "coords": 34.4
+  },
+  "wiki-jp47-okinawa.json": {
+   "linked": 42.2,
+   "ok": 42.1,
+   "spotScope": 41.4,
+   "description": 41.4,
+   "image": 33.8,
+   "coords": 41.1
+  }
+ }
+}
