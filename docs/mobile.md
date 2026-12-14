@@ -88,7 +88,8 @@ PWA は今後も残します（ホーム画面に置けば、ほぼ同じに使�
 
 * `mobile/build.sh android` で apk ができること（パッケージ `jp.tabisaki.app`、Android 7.0 以上、権限は通信と位置だけ）
 * apk の中身（`www/`）を、Pixel 7 の画面の大きさ・外への通信をすべて止めた状態で開き、画面が出て「京都で寺をゆっくり回りたい」から旅程が組めること、Service Worker が登録されないこと
-* 実機・エミュレーターでの確認は、まだです（作った環境にエミュレーターを動かす仕組みがありませんでした）
+* iPhone（390px）・iPad（820px）の幅で、チャット・タイムライン・地図・設定がはみ出さないこと、キーボードが出ても入力欄が見えることを、毎回の画面のテストで確かめています（[mobile-voiceover.md](mobile-voiceover.md)）
+* 実機・エミュレーターでの確認と VoiceOver は、まだです。手順は [mobile-voiceover.md](mobile-voiceover.md)
 
 ## ストアに出す前に
 
