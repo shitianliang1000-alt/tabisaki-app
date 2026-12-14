@@ -331,7 +331,9 @@ function looseName(name) {
  * 書き出しの「〇〇は」と名前が、どちらにも含まれないときだけそう見ます。
  */
 function aboutSomethingElse(name, d) {
-  const m = /^([^、。（(]{1,30})(?:[（(][^）)]*[）)])?は/.exec(d);
+  // 「は」は話題の「は」だけを見ます。「陽明門をはじめ…」の「は」を話題と読むと、
+  // 日光東照宮の説明が「陽明門の説明」として消えていました。
+  const m = /^([^、。（(]{1,30}?)(?:[（(][^）)]*[）)])?は(?!じめ|ずれ|ず[、。]|た[^。]|や[^。]|る[かば]|っ)/.exec(d);
   if (!m) return false;
   const a = looseName(name);
   const b = looseName(m[1]);

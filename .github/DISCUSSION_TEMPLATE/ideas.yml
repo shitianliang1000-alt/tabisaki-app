@@ -1,0 +1,18 @@
+title: "[アイデア] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        まだ形になっていない思いつきはここへ。話がまとまって「作る」と決まったら、Issue（機能の要望）にして作業に移します。
+  - type: textarea
+    id: idea
+    attributes:
+      label: 思いついたこと
+      placeholder: 例) 雨の日だけ屋内のスポットに入れ替えてほしい
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: どんな旅のときに困りましたか

@@ -67,7 +67,10 @@ git clone git@github.com:shitianliang1000-alt/tabisaki-app.git && cd tabisaki-ap
 
 | 用件 | 送り先 |
 |---|---|
-| 質問・アイデア・感想 | [Discussions](https://github.com/shitianliang1000-alt/tabisaki-app/discussions)（有効にするまでは Issue の「機能の要望」） |
+| 使いかたの質問 | [Discussions の Q&A](https://github.com/shitianliang1000-alt/tabisaki-app/discussions/categories/q-a) |
+| アイデア・思いつき | [Discussions の Ideas](https://github.com/shitianliang1000-alt/tabisaki-app/discussions/categories/ideas)（作ると決まったら Issue に移す） |
+| 作った旅程・使った感想 | [Discussions の Show and tell](https://github.com/shitianliang1000-alt/tabisaki-app/discussions/categories/show-and-tell) |
+| 版のお知らせ | Discussions の Announcements（書けるのは持ち主だけ） |
 | 不具合 | Issue の「不具合の報告」 |
 | スポットの情報のまちがい | Issue の「スポット情報の訂正」 |
 | 脆弱性 | Issue に書かず [SECURITY.md](../SECURITY.md) の方法で |
@@ -79,7 +82,7 @@ git clone git@github.com:shitianliang1000-alt/tabisaki-app.git && cd tabisaki-ap
 
 | 場所 | よいところ | 保守の手間 | 判断 |
 |---|---|---|---|
-| GitHub Discussions | リポジトリと同じ場所。検索できて記録が残る。追加の費用なし | 小さい（Issue と同じ通知） | **まずこれだけ使う**（有効にするのは持ち主の作業、#343） |
+| GitHub Discussions | リポジトリと同じ場所。検索できて記録が残る。追加の費用なし | 小さい（Issue と同じ通知） | **まずこれだけ使う**（有効済み、#343） |
 | Discord | すぐ話せる。旅行好きにも届きやすい | 大きい（荒らし対策・ロール・常に見張る人） | 見送り |
 | Slack | 開発者に慣れた人が多い | 大きい（無料版は古いメッセージが見られなくなる） | 見送り |
 
@@ -87,9 +90,25 @@ Discord などは、Discussions で1か月に 10 件ほどの話題が続くよ�
 
 ## 進めかた
 
-1. GitHub Discussions を有効にする（持ち主、#343）
+1. ~~GitHub Discussions を有効にする~~（済み。使い分けは下の「Issue と Discussions の分けかた」、#343）
 2. 端末の短い例と録画を用意する
 3. 記事 1 を Zenn に出す。反応を見て次を決める
 4. 3 か月ごとに、Issue・Discussions・Star の数と、来た質問をこの文書に短く書き足す
 
 アクセス数の計測は、今は止めています（Analytics Engine を有効にするまで）。数は GitHub で見られるものだけを使います。
+
+## Issue と Discussions の分けかた（#343）
+
+| こういうとき | 置き場 | 理由 |
+|---|---|---|
+| 直す・作ると決まった作業 | Issue（テンプレートあり） | 完了の条件を書き、PR で閉じる |
+| 不具合・スポットのまちがい | Issue（不具合の報告・スポット情報の訂正） | 直す作業そのもの |
+| 使いかたの質問 | Discussions の **Q&A** | 答えに印を付けられ、次の人が検索で見つけられる |
+| まだ固まっていないアイデア | Discussions の **Ideas** | 話し合ってから Issue にする |
+| 作った旅程・感想 | Discussions の **Show and tell** | 作業ではない |
+| 版のお知らせ | Discussions の **Announcements** | 持ち主だけが書ける |
+
+* Discussions のカテゴリは GitHub が最初から用意するもの（Announcements・General・Ideas・Polls・Q&A・Show and tell）をそのまま使います。General と Polls は使わず、来たら上の表のどれかへ移します
+* Q&A と Ideas には書き出しの雛形があります（`.github/DISCUSSION_TEMPLATE/`）
+* Issue を開くときの選択肢にも Discussions への案内があります（`.github/ISSUE_TEMPLATE/config.yml`）
+* Ideas で「作る」と決まったら、Discussion の「Create issue from discussion」で Issue にし、元の Discussion にリンクを残して閉じます
