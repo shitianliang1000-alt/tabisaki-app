@@ -175,6 +175,8 @@ Web 版と同じエンジン（`packages/core/src/`）で組むので、AI を�
 
 くわしくは [user-kb.md](./user-kb.md#コマンド) と [履歴・取り消し・スナップショット](./user-kb.md#履歴取り消しスナップショット)。
 
+自分だけのタグ・評価・メモ・行った日・行きたい場所は `tabisaki tag help`（[personal.md](./personal.md)）。
+
 ## Node.js から使う（packages/core）
 
 ```js

@@ -8,6 +8,7 @@
 
 ## まだ版にしていない変更
 
+- スポットに自分だけのタグ・評価・メモを付け、行った日と行きたい場所を残せるようにしました（`./tabisaki tag add 清水寺 紅葉`・`rate`・`memo`・`visited`・`wishlist`・`mine`）。手元の `~/.tabisaki/personal.json` にだけ書き、公式の収録やユーザーKBには混ぜません。JSON・CSV で書き出せます（[docs/personal.md](./docs/personal.md)、#356）
 - 旅程を CSV で書き出せるようにしました（`./tabisaki plan … --output=csv`）。Excel・Google スプレッドシート・Notion にそのまま取り込めます（[docs/integrations.md](./docs/integrations.md)、#378）
 - ほかのアプリから旅程づくりを呼ぶ JavaScript の SDK（`packages/sdk`、型つき・やり直しとエラーの形を決めたもの）を足しました（[docs/sdk.md](./docs/sdk.md)、#377）
 - 分類が「観光名所」のままだったスポットのうち、名前で種類がはっきり分かる 654 件を、寺院・神社・博物館・城・温泉・展望台・市場などに直しました。エリアページの「名前と分類の食い違い」は 1,137 件から 561 件に減りました。説明なし・短い・食い違いの割合が基準より悪くなったら、CI で止まります（[docs/area-quality.md](./docs/area-quality.md)、#428）

@@ -87,6 +87,7 @@ const HELP = `使いかた: tabisaki plan "<希望の文>" [オプション]
   tabisaki gap --at=<駅> --min=<分> [--time=HH:MM] [--visited=寺社,…]
                       空き時間で歩いて往復できる立ち寄り先（隙間時間レーダー。docs/gap-radar.md）
   tabisaki spot help  スポットに別名・営業時間・季節・写真を足す（出典と確認の状態つき）
+  tabisaki tag help   自分用のタグ・評価・メモ・行った記録・行きたい場所（~/.tabisaki/personal.json）
   tabisaki area help  自分でエリアを決める
   tabisaki help       これを出す
   tabisaki --version  版を出す
@@ -333,6 +334,10 @@ async function planWith(core, opts, wish, { stderr, local = null }) {
 export async function main(argv, {
   stdout = process.stdout, stderr = process.stderr, stdin = process.stdin, env = process.env,
 } = {}) {
+  if (["tag", "rate", "memo", "visited", "wishlist", "mine"].includes(argv[0])) {
+    const personal = await import("./personal.mjs");
+    return personal.main(argv, { stdout, stderr, env });
+  }
   if (argv[0] === "route") {
     const { runRoute } = await import("./route.mjs");
     return runRoute(argv.slice(1), { stdout, stderr });
