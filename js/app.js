@@ -42,6 +42,7 @@ import { catchUp } from "./today.js";
 import { isOffline, watchConnection } from "./online.js";
 import { conditionsOf, track } from "./metrics.js";
 import { watchArrival } from "./arrive.js";
+import { askLocationConsent } from "./consent.js";
 import { armNotices, askNotifyPermission, scheduleNotices }
   from "./notify.js";
 import { requeryNextLeg } from "./nextleg.js";
@@ -802,7 +803,7 @@ function pickArea(area) {
  *
  * 位置を送る先はありません。この関数の中だけで使います。
  */
-function locateHere() {
+async function locateHere() {
   const btn = document.getElementById("use-here");
   // 知らせる場所は、押したボタンのすぐ下です。
   // 以前は初期画面の地図の下に出していたので、旅程を作ったあとは
@@ -830,6 +831,11 @@ function locateHere() {
     say("このページは暗号化されていない接続（http）で開かれているため、"
       + "ブラウザが現在地の利用を許しません。https で開くか、"
       + "出発地を駅名で入力してください。", true);
+    return;
+  }
+  // 使う前に、何に使うかを見せて同意を取ります（1度だけ。js/consent.js、#446）。
+  if (!(await askLocationConsent({ dialog: document.getElementById("location-consent") }))) {
+    say("現在地は使いません。出発地は駅名で入力してください。");
     return;
   }
   if (btn) {
@@ -3042,12 +3048,17 @@ function renderTodayBox(itin, trip) {
       }
       renderTodayBox(itin, trip);
     },
-    onWatchArrival: (want) => {
+    onWatchArrival: async (want) => {
       state.today.note = "";
       state.today.watch?.stop();
       state.today.watch = null;
       state.today.hint = null;
       if (!want) { renderTodayBox(itin, trip); return; }
+      if (!(await askLocationConsent({ dialog: document.getElementById("location-consent") }))) {
+        state.today.note = "現在地を使わないので、着いたかどうかは見ません。";
+        renderTodayBox(itin, trip);
+        return;
+      }
       state.today.watch = watchArrival({
         // 組み直されても追いつけるよう、そのつど今の旅程を渡します。
         // 組み直すと renderTodayBox がまた呼ばれ、見張りは

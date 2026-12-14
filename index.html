@@ -870,6 +870,12 @@
                inputmode="latin" maxlength="80"></label>
       <p class="settings-note">既定は Gemma 4 26B A4B（MoE）です。名前は中継に登録したもの（OWN_MODEL_NAME・OWN_MODEL_NAMES）だけが通ります。</p>
     </fieldset>
+    <fieldset class="settings-group">
+      <legend>位置情報と保存</legend>
+      <p class="settings-note">現在地は押したときだけ使い、送らず保存もしません。作った旅程・感想はこの端末の中にだけあり、3か月たつと消えます（<a href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>）。</p>
+      <p class="settings-note" id="settings-location-state"></p>
+      <button type="button" class="md-btn md-btn--text md-state" id="settings-location-withdraw">位置情報の同意を取り消す</button>
+    </fieldset>
     <p class="settings-error" id="settings-error" role="alert" hidden></p>
     <div class="md-dialog-actions">
       <button type="button" class="md-btn md-btn--text md-state" id="settings-close">閉じる</button>
@@ -887,6 +893,16 @@
   <div class="md-dialog-actions">
     <button type="button" class="md-btn md-btn--text md-state" id="scrape-consent-no">やめる</button>
     <button type="button" class="md-btn md-btn--filled md-btn--danger md-state" id="scrape-consent-yes" disabled>有効にする</button>
+  </div>
+</dialog>
+
+<!-- 位置情報を使う前の同意（js/consent.js、#446）。文は consent.js の CONSENT_TEXT。 -->
+<dialog id="location-consent" class="md-dialog settings-dialog" aria-labelledby="location-consent-title">
+  <h2 class="hig-title-2" id="location-consent-title">現在地を使ってよいですか</h2>
+  <pre class="settings-consent" id="location-consent-text"></pre>
+  <div class="md-dialog-actions">
+    <button type="button" class="md-btn md-btn--text md-state" id="location-consent-no">使わない</button>
+    <button type="button" class="md-btn md-btn--filled md-state" id="location-consent-yes">同意して使う</button>
   </div>
 </dialog>
 

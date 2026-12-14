@@ -552,6 +552,23 @@ await check("開いただけでは、現在地を聞かない", async () => {
   assert(btn, "「現在地から探す」のボタンがありません");
 });
 
+await check("現在地は、使いみちを見せて同意を取ってから聞く（断れば聞かない）", async () => {
+  // #446。初めて押したときは、先に同意の画面が出ます。「使わない」を選べば、位置は取りにいきません。
+  await page.evaluate(() => { window.__geoAsked = false; localStorage.removeItem("tabisaki.consent.location"); });
+  const btn = await page.$("#use-here");
+  if (!btn || !await btn.isVisible()) return;  // この幅・画面では出ていない
+  await btn.click();
+  await until(page, () => document.getElementById("location-consent")?.open, { timeout: 10_000 });
+  const text = await page.$eval("#location-consent-text", (e) => e.textContent);
+  assert(/どこにも送らず、保存もしません/.test(text), `同意の文: ${text}`);
+  await page.click("#location-consent-no");
+  await until(page, () => !document.getElementById("location-consent")?.open, { timeout: 10_000 });
+  const asked = await page.evaluate(() => window.__geoAsked);
+  assert(!asked, "断ったのに、位置を取りにいっています");
+  const saved = await page.evaluate(() => localStorage.getItem("tabisaki.consent.location"));
+  assert(saved === null, "断ったのに、同意を覚えています");
+});
+
 // 見本の札を1つ押すだけで旅程が作れること。
 //
 // 押すのは「温泉でゆっくり」です。**日帰りの札を押してはいけません。**

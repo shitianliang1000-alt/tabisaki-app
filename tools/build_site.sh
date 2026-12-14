@@ -25,7 +25,7 @@ dist="${1:-dist}"
 webapp="${WEBAPP:-1}"
 rm -rf "$dist"
 mkdir -p "$dist"
-cp credits.html tour.html ssh.html mobile.html api.html trip.html icon.svg mark.svg og.svg og.png \
+cp credits.html privacy.html tour.html ssh.html mobile.html api.html trip.html icon.svg mark.svg og.svg og.png \
    icon-180.png icon-192.png icon-512.png icon-maskable-512.png \
    robots.txt sitemap.xml "$dist"/
 # admin/ は入れません。認証が無く、置けば誰でも開けます。
