@@ -8,6 +8,7 @@
 
 ## まだ版にしていない変更
 
+- エリアページで、収録の説明が読めないスポット 3,974 件に、ウィキペディアの記事の書き出しを記事へのリンクと「CC BY-SA 4.0」つきで添えるようにしました。エリアページの説明なしは 46.6% から 39.4% に減りました。ウィキペディアとの結び付きも取り直し、説明文のあるスポットは 53.5% から 59.5% になりました（[docs/area-quality.md](./docs/area-quality.md)、#428・#422）
 - スポットに自分だけのタグ・評価・メモを付け、行った日と行きたい場所を残せるようにしました（`./tabisaki tag add 清水寺 紅葉`・`rate`・`memo`・`visited`・`wishlist`・`mine`）。手元の `~/.tabisaki/personal.json` にだけ書き、公式の収録やユーザーKBには混ぜません。JSON・CSV で書き出せます（[docs/personal.md](./docs/personal.md)、#356）
 - 旅程を CSV で書き出せるようにしました（`./tabisaki plan … --output=csv`）。Excel・Google スプレッドシート・Notion にそのまま取り込めます（[docs/integrations.md](./docs/integrations.md)、#378）
 - ほかのアプリから旅程づくりを呼ぶ JavaScript の SDK（`packages/sdk`、型つき・やり直しとエラーの形を決めたもの）を足しました（[docs/sdk.md](./docs/sdk.md)、#377）
