@@ -18,7 +18,7 @@ export function notesFor(changelog, version) {
   if (!m) return null;
   const v = `${m[1]}.${m[2]}.${m[3]}`;
   const lines = String(changelog).split("\n");
-  const head = lines.findIndex((l) => new RegExp(`^## ${v.replace(/\./g, "\\.")}(\\s|$)`).test(l));
+  const head = lines.findIndex((l) => l === `## ${v}` || (l.startsWith(`## ${v}`) && /^\s/.test(l.slice(3 + v.length))));
   if (head < 0) return null;
   let end = lines.findIndex((l, i) => i > head && /^## /.test(l));
   if (end < 0) end = lines.length;

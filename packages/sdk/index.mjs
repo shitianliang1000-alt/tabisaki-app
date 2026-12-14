@@ -41,7 +41,8 @@ export function createClient({ baseUrl, token, timeoutMs = 30000, retries = 2, f
   backoffMs = 500 } = {}) {
   if (!/^https?:\/\//.test(String(baseUrl ?? ""))) throw new TypeError("baseUrl は http(s):// で始まる URL です");
   if (typeof fetchImpl !== "function") throw new TypeError("fetch がありません（Node.js 20 以上を使うか、fetch を渡してください）");
-  const base = String(baseUrl).replace(/\/+$/, "");
+  let base = String(baseUrl);
+  while (base.endsWith("/")) base = base.slice(0, -1);
 
   async function call(method, path, { query, body } = {}) {
     const url = new URL(base + path);

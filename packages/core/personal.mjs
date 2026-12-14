@@ -53,16 +53,29 @@ export function normalizeTag(t) {
   return s;
 }
 
+/** 使ってよい id か（__proto__ などを鍵にすると、Object の元を書き換えてしまいます）。 */
+function safeId(id) {
+  const k = String(id ?? "");
+  return k !== "" && k !== "__proto__" && k !== "constructor" && k !== "prototype";
+}
+
+/** 自分の記録にある、そのスポットの欄（無ければ undefined）。 */
+function own(doc, id) {
+  return safeId(id) && Object.hasOwn(doc.spots, id) ? doc.spots[id] : undefined;
+}
+
 function entry(doc, spot) {
   if (!spot?.id) throw new PersonalError("スポットがありません");
-  if (BAD_KEYS.has(spot.id)) throw new PersonalError(`使えない id です: ${spot.id}`);
-  const e = (doc.spots[spot.id] ??= {});
+  const id = String(spot.id);
+  if (id === "__proto__" || id === "constructor" || id === "prototype") throw new PersonalError(`使えない id です: ${id}`);
+  if (!Object.hasOwn(doc.spots, id)) doc.spots[id] = {};
+  const e = doc.spots[id];
   if (spot.name) e.name = spot.name;
   return e;
 }
 
 function prune(doc, id) {
-  const e = doc.spots[id];
+  const e = own(doc, id);
   if (!e) return;
   if (e.tags && !e.tags.length) delete e.tags;
   if (e.visits && !e.visits.length) delete e.visits;
@@ -79,7 +92,7 @@ export function addTags(doc, spot, tags) {
 }
 
 export function removeTags(doc, spot, tags) {
-  const e = doc.spots[spot.id];
+  const e = own(doc, spot.id);
   if (!e?.tags) return doc;
   const drop = new Set(tags.map(normalizeTag));
   e.tags = e.tags.filter((t) => !drop.has(t));
@@ -88,7 +101,7 @@ export function removeTags(doc, spot, tags) {
 }
 
 export function setRating(doc, spot, value, { now = new Date() } = {}) {
-  if (value === null) { if (doc.spots[spot.id]) { delete doc.spots[spot.id].rating; prune(doc, spot.id); } return doc; }
+  if (value === null) { const e = own(doc, spot.id); if (e) { delete e.rating; prune(doc, spot.id); } return doc; }
   const v = Number(value);
   if (!Number.isInteger(v) || v < 1 || v > 5) throw new PersonalError("評価は 1〜5 の整数です");
   entry(doc, spot).rating = { value: v, at: now.toISOString() };
@@ -96,7 +109,7 @@ export function setRating(doc, spot, value, { now = new Date() } = {}) {
 }
 
 export function setMemo(doc, spot, text, { now = new Date() } = {}) {
-  if (text === null) { if (doc.spots[spot.id]) { delete doc.spots[spot.id].memo; prune(doc, spot.id); } return doc; }
+  if (text === null) { const e = own(doc, spot.id); if (e) { delete e.memo; prune(doc, spot.id); } return doc; }
   const t = String(text ?? "").trim();
   if (!t) throw new PersonalError("メモが空です（消すときは --clear）");
   if (t.length > LIMITS.memo) throw new PersonalError(`メモは${LIMITS.memo}字までです`);
@@ -124,7 +137,7 @@ export function addVisit(doc, spot, { date, note, now = new Date() } = {}) {
 }
 
 export function removeVisit(doc, spot, date) {
-  const e = doc.spots[spot.id];
+  const e = own(doc, spot.id);
   if (!e?.visits) return doc;
   e.visits = date ? e.visits.filter((v) => v.date !== date) : [];
   prune(doc, spot.id);
@@ -132,7 +145,7 @@ export function removeVisit(doc, spot, date) {
 }
 
 export function setWish(doc, spot, wish, { note, now = new Date() } = {}) {
-  if (!wish) { if (doc.spots[spot.id]) { delete doc.spots[spot.id].wishlist; prune(doc, spot.id); } return doc; }
+  if (!wish) { const e = own(doc, spot.id); if (e) { delete e.wishlist; prune(doc, spot.id); } return doc; }
   if (note && note.length > LIMITS.note) throw new PersonalError(`メモは${LIMITS.note}字までです`);
   entry(doc, spot).wishlist = { at: now.toISOString(), ...(note ? { note } : {}) };
   return doc;
@@ -227,8 +240,9 @@ export function mergePersonal(into, from) {
   if (errors.length) throw new PersonalError(`取り込めません:\n  ${errors.join("\n  ")}`);
   const newer = (a, b) => (!a ? b : !b ? a : (b.at ?? "") > (a.at ?? "") ? b : a);
   for (const [id, f] of Object.entries(from.spots)) {
-    if (BAD_KEYS.has(id)) continue;
-    const e = (into.spots[id] ??= {});
+    if (!safeId(id)) continue;
+    if (!Object.hasOwn(into.spots, id)) into.spots[id] = {};
+    const e = into.spots[id];
     if (f.name) e.name ??= f.name;
     if (f.tags) e.tags = [...new Set([...(e.tags ?? []), ...f.tags])].sort((a, b) => a.localeCompare(b, "ja"));
     for (const k of ["rating", "memo", "wishlist"]) { const v = newer(e[k], f[k]); if (v) e[k] = v; }
