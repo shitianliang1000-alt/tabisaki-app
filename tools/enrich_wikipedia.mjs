@@ -163,6 +163,10 @@ export function sameName(spotName, title) {
 /** 候補の記事を使ってよいか（confirm の条件）。使えないなら false。 */
 export function confirmLink(spot, link, page) {
   if (!link?.confirm) return true;
+  // 記事の Wikidata の項目がスポットのものと同じなら、同じものです（湖・島・山のように
+  // 広いものは、記事の座標が中心にあってスポットの座標から遠いことがあります）。
+  const q = wikidataOf(spot, null);
+  if (q && page.wikidata === q) return true;
   if (page.lat == null || !Number.isFinite(spot.lat)) return false;
   if (haversineM(spot.lat, spot.lng, page.lat, page.lng) > link.confirm.maxM) return false;
   if (link.confirm.name && !sameName(spot.name, page.title)) return false;
@@ -184,8 +188,8 @@ export function isAreaArticle(spot, page) {
   return false;
 }
 
-async function getJson(fetchImpl, base, params, { tries = 4, delayMs = 0 } = {}) {
-  const url = `${base}?${new URLSearchParams({ format: "json", formatversion: "2", maxlag: "5", ...params })}`;
+async function getJson(fetchImpl, base, params, { tries = 4, delayMs = 0, maxlag = "5" } = {}) {
+  const url = `${base}?${new URLSearchParams({ format: "json", formatversion: "2", ...(maxlag ? { maxlag } : {}), ...params })}`;
   let lastErr;
   for (let i = 0; i < tries; i++) {
     try {
@@ -338,7 +342,9 @@ export function summarize(records) {
 export async function fetchSitelinks(ids, { fetchImpl = fetch, delayMs = 0 } = {}) {
   const data = await getJson(fetchImpl, WIKIDATA_API, {
     action: "wbgetentities", ids: ids.join("|"), props: "sitelinks", sitefilter: "jawiki",
-  }, { delayMs });
+  // Wikidata は複製の遅れ（maxlag）がいつも 5 秒を超えていて、付けると毎回断られます。
+  // 読むだけなので付けません（1本ずつ・間を空ける決まりは守ります）。
+  }, { delayMs, maxlag: "" });
   const out = new Map();
   for (const q of ids) out.set(q, data.entities?.[q]?.sitelinks?.jawiki?.title ?? null);
   return out;
@@ -375,7 +381,8 @@ export function readLinks(file) {
 export async function resolveLinks(spots, verification, { links = { wd: new Map(), geo: new Map() }, linkFile,
   fetchImpl = fetch, delayMs = 1000, geo = false, geoDelayMs = delayMs, log = () => {} } = {}) {
   const write = (o) => { if (linkFile) appendFileSync(linkFile, JSON.stringify(o) + "\n"); };
-  const qs = [...new Set(spots.filter((s) => !titleFor(s, verification, links))
+  // 候補（確かめが要るもの）しか無いスポットも、Wikidata で確かに結び付くなら、そちらを使います。
+  const qs = [...new Set(spots.filter((s) => { const l = titleFor(s, verification, links); return !l || l.confirm; })
     .map((s) => wikidataOf(s, verification?.[s.id])).filter((q) => q && !links.wd.has(q)))];
   for (let i = 0; i < qs.length; i += WIKIDATA_BATCH) {
     const batch = qs.slice(i, i + WIKIDATA_BATCH);
