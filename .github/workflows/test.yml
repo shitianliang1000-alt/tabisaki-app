@@ -65,18 +65,24 @@ jobs:
           # トップ（紹介ページ）。2026-11-24 から Web 版（/app・/landing・/index.html）はトップへ移します。
           curl -sSf http://127.0.0.1:8090/ | grep -q '<title>旅さき'
           curl -sSf http://127.0.0.1:8090/ | grep -q 'id="get"'
-          test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' 'http://127.0.0.1:8090/app?q=x')" = "301 http://127.0.0.1:8090/"
+          test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' 'http://127.0.0.1:8090/app?q=x')" = "301 http://127.0.0.1:8090/trip?q=x"
+          test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' 'http://127.0.0.1:8090/app?p=abc')" = "301 http://127.0.0.1:8090/trip?p=abc"
+          curl -sSf http://127.0.0.1:8090/trip | grep -q 'id="trip-body"'
           test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://127.0.0.1:8090/landing)" = "301 http://127.0.0.1:8090/"
-          test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://127.0.0.1:8090/index.html)" = "301 http://127.0.0.1:8090/"
+          test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://127.0.0.1:8090/index.html)" = "301 http://127.0.0.1:8090/trip"
           # Web 版の中身は公開しません
-          test ! -e .php-site/index.html && test ! -e .php-site/js && test ! -e .php-site/kb
+          # （js/ は共有された旅程を読む /trip の3ファイルだけ。#514）
+          test ! -e .php-site/index.html && test ! -e .php-site/js/app.js && test ! -e .php-site/kb
+          test "$(ls .php-site/js | sort | tr '\n' ' ')" = "snapshot.js transfer.js trip-view.js "
       # Cloudflare 用の組み立て（紹介ページ・その部品・管理画面が入り、Web 版が入らないか）
       - name: Cloudflare site build
         run: |
           sh tools/build_worker.sh .site
           test -f .site/tour.html && test -f .site/assets/tour.js && test -f .site/areas/index.html
           test -f .site/__admin/index.html && test -f .site/__private/js/confidence.js
-          test ! -e .site/index.html && test ! -e .site/js && test ! -e .site/kb
+          test ! -e .site/index.html && test ! -e .site/js/app.js && test ! -e .site/kb
+          test "$(ls .site/js | sort | tr '\n' ' ')" = "snapshot.js transfer.js trip-view.js "
+          test -f .site/trip.html && test -f .site/privacy.html
 
   # 旅程の成立率（tools/plan_bench.mjs・docs/benchmarks.md）。決まった頼みごとと、
   # シードを固定したランダムな頼みごとで旅程を組み、営業時間・移動時間・
