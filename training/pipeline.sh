@@ -6,6 +6,8 @@
 #   BASE_EVAL=runs/base-eval.json bash training/pipeline.sh   # 学習前の採点と比べる
 #   CONFIG=training/configs/gemma4-26b-a4b.json bash training/pipeline.sh   # 設定ファイルでモデルを差し替える
 #   DRY_RUN=1 CONFIG=training/configs/gemma4-31b.json bash training/pipeline.sh  # 1 と 2 のドライランだけ（GPU 不要）
+#   CORPUS=~/spots-finetune.jsonl CONFIG=training/configs/gemma4-26b-a4b-spots.json bash training/pipeline.sh
+#                                             # 観光地ごとの説明文の束も入れる（tools/spot_corpus.mjs。束はリポジトリに入れない）
 #
 # 1. 学習データを書き出す        node tools/export_training_data.mjs
 # 2. LoRA をかける                python training/train_lora.py（Unsloth があれば Unsloth）
@@ -36,6 +38,11 @@ EPOCHS=${EPOCHS:-}
 EVAL_LIMIT=${EVAL_LIMIT:-0}
 OLLAMA=${OLLAMA:-http://127.0.0.1:11434}
 mkdir -p "$RUN"
+
+# 説明文の束の場所（CORPUS）が決まっていれば、書き出しに --corpus を足す（設定ファイルの --corpus より先）
+if [ -n "${CORPUS:-}" ]; then
+  EXPORT_ARGS="$(printf '%s' "${EXPORT_ARGS:-}" | sed -E 's/(^| )--corpus(=[^ ]*)?//g') --corpus=$CORPUS"
+fi
 
 echo "== 1. 学習データ"
 node tools/export_training_data.mjs ${EXPORT_ARGS:-}

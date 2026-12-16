@@ -65,3 +65,6 @@ Thumbs.db
 
 # wrangler dev が作る手元の状態
 /.wrangler/
+
+# 観光地ごとの説明文の束（Wikipedia・国土数値情報を含む。tools/spot_corpus.mjs が読む）。リポジトリに入れない
+spots-finetune*.jsonl

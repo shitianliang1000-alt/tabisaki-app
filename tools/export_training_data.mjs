@@ -12,6 +12,8 @@
 //   node tools/export_training_data.mjs --verify=any    # 裏取りの済んでいないものも入れる
 //   node tools/export_training_data.mjs --no-datasets   # training/datasets/ の知恵・ReAct・未知の要望を入れない
 //   node tools/export_training_data.mjs --no-features   # 観光地の特徴の指示（tools/spot_features.mjs）を入れない
+//   node tools/export_training_data.mjs --corpus=FILE   # 観光地ごとの説明文の束（spots-finetune.jsonl）も入れる（tools/spot_corpus.mjs）
+//                                                       # 値なしの --corpus は SPOTS_CORPUS か .tabisaki/spots-finetune.jsonl
 //
 // training/datasets/（tools/build_datasets.mjs が作る。Issue #433）があれば、旅の知恵（tabisaki_wisdom）・
 // 道具を使う考えの流れ（tabisaki_react）・未知の要望への対応（tabisaki_meta）と、収録から作った指示
@@ -89,7 +91,7 @@ export function verifyLevel(status) {
   return "low";
 }
 
-const VERIFY_ACCEPT = {
+export const VERIFY_ACCEPT = {
   verified: new Set(["verified"]),
   high: new Set(["verified", "high"]),
   any: new Set(["verified", "high", "low", "none"]),
@@ -239,7 +241,7 @@ export function groupsFromArgs(args) {
 
 export async function buildDataset({
   kb = loadKb(), groups = DEFAULT_GROUPS, verify = "verified", withText = false, plans = true,
-  planRequests = [], core = null, evalRate = 0.05, features = false,
+  planRequests = [], core = null, evalRate = 0.05, features = false, corpus = null, railNames = undefined,
 } = {}) {
   const allowed = new Set(groups);
   const { kept, byId, excluded } = selectSpots(kb, groups, verify);
@@ -316,19 +318,31 @@ export async function buildDataset({
     featureCounts = fr.counts;
   }
 
+  // 6) 観光地ごとの説明文の束（tools/spot_corpus.mjs）。区分と裏取りは上と同じ決まりで、評価用の場所は入れません。
+  let corpusCounts = null;
+  if (corpus) {
+    const { corpusRows, loadRailNames } = await import("./spot_corpus.mjs");
+    const cr = corpusRows(corpus, {
+      kbById: new Map(kb.spots.map((s) => [s.id, s])), groups, acceptVerify: VERIFY_ACCEPT[verify] ?? VERIFY_ACCEPT.verified,
+      verify: kb.verify, licenseOf, verifyLevel, isEval: (k) => isEval(k, evalRate), unit, railNames: railNames ?? loadRailNames(),
+    });
+    train.push(...cr.train);
+    corpusCounts = cr.counts;
+  }
+
   return {
     train, eval: evalSet,
     manifest: {
       version: EXPORT_VERSION,
       kbHash: kb.kbHash,
-      options: { groups, verify, withText: textOk, plans: Boolean(plans && core), evalRate, features: Boolean(features) },
+      options: { groups, verify, withText: textOk, plans: Boolean(plans && core), evalRate, features: Boolean(features), corpus: Boolean(corpus) },
       weightsLicense: weightsLicenseFloor(groups),
       counts: {
         spotsInKb: kb.spots.length, spotsUsed: kept.length, train: train.length, eval: evalSet.length,
         byTask: countBy([...train, ...evalSet], (r) => r.meta.task),
         byLicense: countBy(kept, (s) => s._lic.license),
         byVerify: countBy(kept, (s) => s._verify),
-        unknownPlace: fakes, plansSkipped: planSkipped, features: featureCounts,
+        unknownPlace: fakes, plansSkipped: planSkipped, features: featureCounts, corpus: corpusCounts,
       },
       excluded,
       note: "manifest の excluded は、ライセンス・裏取りで外した件数です。docs/own-model.md を見てください。",
@@ -390,7 +404,21 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     core = await createCore();
     planRequests = [...bench.loadFixedRequests(), ...bench.randomRequests(Number(opt("seed") ?? 7001), Number(opt("plans") ?? 120))];
   }
-  const ds = await buildDataset({ groups, verify: opt("verify") ?? "verified", withText: groups.includes("cc-by-sa"), core, planRequests, features: !has("no-features") });
+  let corpus = null;
+  let corpusFile = null;
+  if (has("corpus") || opt("corpus") !== undefined) {
+    const sc = await import("./spot_corpus.mjs");
+    corpusFile = sc.corpusPath(opt("corpus"));
+    if (!existsSync(corpusFile)) {
+      console.error(`説明文の束が見つかりません: ${corpusFile}（--corpus=FILE か SPOTS_CORPUS で場所を教えてください）`);
+      process.exit(2);
+    }
+    const read = sc.readCorpus(corpusFile);
+    corpus = read.rows;
+    if (read.bad) console.warn(`束の ${read.bad} 行は JSON として読めなかったので外しました`);
+  }
+  const ds = await buildDataset({ groups, verify: opt("verify") ?? "verified", withText: groups.includes("cc-by-sa"), core, planRequests, features: !has("no-features"), corpus });
+  if (corpusFile) ds.manifest.corpusFile = path.basename(corpusFile);
   if (datasets) addDatasets(ds, datasets);
   mkdirSync(out, { recursive: true });
   writeFileSync(path.join(out, "train.jsonl"), toJsonl(ds.train));
