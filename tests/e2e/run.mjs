@@ -552,6 +552,23 @@ await check("開いただけでは、現在地を聞かない", async () => {
   assert(btn, "「現在地から探す」のボタンがありません");
 });
 
+await check("現在地は、使いみちを見せて同意を取ってから聞く（断れば聞かない）", async () => {
+  // #446。初めて押したときは、先に同意の画面が出ます。「使わない」を選べば、位置は取りにいきません。
+  await page.evaluate(() => { window.__geoAsked = false; localStorage.removeItem("tabisaki.consent.location"); });
+  const btn = await page.$("#use-here");
+  if (!btn || !await btn.isVisible()) return;  // この幅・画面では出ていない
+  await btn.click();
+  await until(page, () => document.getElementById("location-consent")?.open, { timeout: 10_000 });
+  const text = await page.$eval("#location-consent-text", (e) => e.textContent);
+  assert(/どこにも送らず、保存もしません/.test(text), `同意の文: ${text}`);
+  await page.click("#location-consent-no");
+  await until(page, () => !document.getElementById("location-consent")?.open, { timeout: 10_000 });
+  const asked = await page.evaluate(() => window.__geoAsked);
+  assert(!asked, "断ったのに、位置を取りにいっています");
+  const saved = await page.evaluate(() => localStorage.getItem("tabisaki.consent.location"));
+  assert(saved === null, "断ったのに、同意を覚えています");
+});
+
 // 見本の札を1つ押すだけで旅程が作れること。
 //
 // 押すのは「温泉でゆっくり」です。**日帰りの札を押してはいけません。**
@@ -2349,6 +2366,71 @@ await check("待っているあいだの絵が、描かれている", async () =
     await pg.close();
   }
 });
+
+// 携帯アプリの実機の幅（#515）。アプリ（Capacitor）は、この画面をそのまま WebView で開きます。
+// iPhone（390px）と iPad（820px）で、チャットの入力欄・タイムライン・地図・設定が
+// はみ出さず、重ならず、キーボードが出て高さが縮んでも入力欄が見えることを確かめます。
+for (const dev of [{ name: "iPhone", width: 390, height: 844 }, { name: "iPad", width: 820, height: 1180 }]) {
+  await check(`${dev.name}（${dev.width}px）で、チャット・タイムライン・地図・設定がはみ出さない`, async () => {
+    await page.setViewportSize({ width: dev.width, height: dev.height });
+    await page.waitForTimeout(400);
+    const got = await page.evaluate(() => {
+      const over = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < -1 || r.right > innerWidth + 1); };
+      const tl = [...document.querySelectorAll(".tl")];
+      const map = document.getElementById("map")?.getBoundingClientRect();
+      return {
+        page: document.documentElement.scrollWidth - innerWidth,
+        tl: tl.length, tlOver: tl.filter(over).map((e) => e.className).slice(0, 3),
+        map: map ? [Math.round(map.width), Math.round(map.height), Math.round(map.left), Math.round(map.right)] : null,
+        note: over(document.getElementById("note")),
+      };
+    });
+    assert(got.page <= 1, `横に ${got.page}px はみ出しています`);
+    assert(got.tl > 0, "タイムラインがありません");
+    assert(got.tlOver.length === 0, `タイムラインの行がはみ出しています: ${got.tlOver.join(" / ")}`);
+    assert(got.map && got.map[0] > 0 && got.map[1] > 0, `地図が描かれていません: ${got.map}`);
+    assert(got.map[2] >= -1 && got.map[3] <= dev.width + 1, `地図がはみ出しています: ${got.map}`);
+    assert(!got.note, "入力欄がはみ出しています");
+
+    // キーボードが出たとき（高さが半分ほどに縮む）も、入力欄が見えて、上に何も重ならない
+    await page.setViewportSize({ width: dev.width, height: Math.round(dev.height * 0.55) });
+    await page.focus("#note");
+    await page.$eval("#note", (e) => e.scrollIntoView({ block: "nearest" }));
+    await page.waitForTimeout(300);
+    const kb = await page.evaluate(() => {
+      const e = document.getElementById("note");
+      const r = e.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 12));
+      return { top: r.top, bottom: r.bottom, h: innerHeight, covered: hit && hit !== e && !e.contains(hit) ? `${hit.tagName}.${hit.className}` : "" };
+    });
+    assert(kb.top >= 0 && kb.bottom <= kb.h + 1, `キーボードが出ると入力欄が見えません（${Math.round(kb.top)}〜${Math.round(kb.bottom)} / ${kb.h}）`);
+    assert(!kb.covered, `入力欄の上に ${kb.covered} が重なっています`);
+    await page.setViewportSize({ width: dev.width, height: dev.height });
+
+    // 設定
+    // 携帯の幅では、設定は旅の一覧（引き出し）の中にあります。利用者と同じ順で開きます。
+    if (!await page.isVisible("#open-settings")) {
+      await page.click("#side-open");
+      await until(page, () => {
+        const b = document.getElementById("open-settings");
+        return Boolean(b && b.getBoundingClientRect().width > 0);
+      }, { timeout: 10_000 });
+    }
+    await page.click("#open-settings");
+    await until(page, () => document.getElementById("settings-dialog")?.open, { timeout: 10_000 });
+    const st = await page.evaluate(() => {
+      const d = document.getElementById("settings-dialog");
+      const r = d.getBoundingClientRect();
+      return { left: r.left, right: r.right, inner: d.scrollWidth - d.clientWidth };
+    });
+    assert(st.left >= -1 && st.right <= dev.width + 1, `設定がはみ出しています（${Math.round(st.left)}〜${Math.round(st.right)}）`);
+    assert(st.inner <= 1, `設定の中が横に ${st.inner}px はみ出しています`);
+    await page.click("#settings-close");
+    await until(page, () => !document.getElementById("settings-dialog")?.open, { timeout: 10_000 });
+    if (await page.getAttribute("#side-open", "aria-expanded") === "true") await page.keyboard.press("Escape");
+  });
+}
+await page.setViewportSize({ width: 1280, height: 1000 });
 
 await check("エリアのページから来ると、旅の希望が欄に入っている（組み始めない）", async () => {
   // areas/ のページの「この旅程をつくる」は、`?q=` で文を渡します。

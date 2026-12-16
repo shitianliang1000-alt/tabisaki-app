@@ -25,8 +25,12 @@ CLI や API（[docs/roadmap.md](./roadmap.md)）ができたら、その使い�
    git push origin v0.X.Y
    ```
 
-3. GitHub の **Releases → Draft a new release** でタグ `v0.X.Y` を選び、本文に CHANGELOG のその版の部分を貼って公開する
-   （「Generate release notes」を押すと、PR の一覧も付けられます）
+3. タグを送ると、Actions の **Release**（`.github/workflows/release.yml`）が、CHANGELOG のその版の部分を本文にして GitHub Releases を作ります。
+   CHANGELOG に `## 0.X.Y — 日付` の見出しが無いタグは、そこで止まります（`node tools/release_notes.mjs 0.X.Y` で、出る本文を手元で見られます）
+
+## リリースノートの形
+
+CHANGELOG の版の部分をそのまま使います。1行に1つ、利用者から見える変更を「何ができるようになったか」で書き、関係する文書と Issue の番号を最後に付けます（例は CHANGELOG の「まだ版にしていない変更」）。中の作りだけの変更は書かず、PR の一覧に任せます。
 
 ## 公開との対応
 

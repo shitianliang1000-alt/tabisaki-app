@@ -27,7 +27,8 @@ export function isNativeApp(cap = globalThis.Capacitor) {
  * 共有するリンクの行き先（?p=… や旅程を付ける前の部分）。
  *
  * アプリの出どころのまま渡すと、受け取った人には開けません。アプリからは、
- * 公開しているチャットの画面（中継の Worker が配る /app）を渡します。
+ * 公開している紹介ページの「共有された旅程」（/trip、trip.html）を渡します。
+ * アプリが無くても、旅程（#t=…）は読み取り専用で、条件（?p=…）は一覧で読めます（#514）。
  *
  * @param {{origin:string, pathname:string}} loc
  * @param {boolean} native
@@ -35,7 +36,7 @@ export function isNativeApp(cap = globalThis.Capacitor) {
  */
 export function shareBase(loc = globalThis.location, native = isNativeApp(), site = PROXY_URL) {
   if (native && /^https:\/\//.test(String(site ?? ""))) {
-    return `${trimSlashes(String(site))}/app`;
+    return `${trimSlashes(String(site))}/trip`;
   }
   return `${loc.origin}${loc.pathname}`;
 }

@@ -32,8 +32,8 @@
 export const FEEDBACK_KEY = "tabisaki.feedback";
 /** 覚えておく旅の数。古いものから落とします。 */
 export const MAX_TRIPS = 50;
-/** これより古い感想は、読むときに消します（日）。 */
-export const RETAIN_DAYS = 180;
+/** これより古い感想は、読むときに消します（日）。旅程の履歴と同じ3か月（#446、docs/privacy.md）。 */
+export const RETAIN_DAYS = 90;
 /** 1つの旅で覚える立ち寄り先の数。 */
 export const MAX_SPOTS = 40;
 

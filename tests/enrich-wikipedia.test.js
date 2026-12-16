@@ -110,6 +110,10 @@ test("候補の記事は、近くて名前が合うときだけ使う", () => {
   assert.equal(confirmLink(spot, link, { title: "軽井沢町", lat: 36.348, lng: 138.624 }), false, "名前が違う");
   assert.equal(confirmLink(spot, link, { title: "雲場池", lat: null }), false, "座標が無ければ確かめられない");
   assert.equal(confirmLink(spot, { title: "雲場池" }, { title: "x", lat: null }), true, "確かめの要らない結び付き");
+  // 湖や島のように広いものは、記事の Wikidata の項目が同じなら遠くても使う
+  const lake = { id: "wd-Q1140672", name: "猪苗代湖", lat: 37.47472, lng: 140.09361 };
+  assert.equal(confirmLink(lake, { ...link, title: "猪苗代湖" }, { title: "猪苗代湖", lat: 37.48, lng: 140.08, wikidata: "Q1140672" }), true);
+  assert.equal(confirmLink(lake, { ...link, title: "猪苗代湖" }, { title: "猪苗代湖", lat: 37.48, lng: 140.08, wikidata: "Q9" }), false);
   const rec = recordFor(spot, link, { title: "雲場池", lat: 37, lng: 139, url: "u" }, null, "2026-12-13");
   assert.deepEqual(rec.reasons, ["candidate_rejected"]);
   assert.equal(pickGeoTitle(spot, [{ title: "軽井沢町", dist: 10 }, { title: "雲場池 (軽井沢町)", dist: 80 },
@@ -148,6 +152,8 @@ test("Wikidata と近くの記事を引き、途中経過を残して続きか�
   assert.equal(links.geo.get("s2"), null);
   assert.equal(links.geo.has("wd-Q10"), false, "Wikidata で見つかったものは近くを探さない");
   assert.equal(calls.filter((u) => u.host === "www.wikidata.org").length, 1, "50件までは1回で");
+  assert.equal(calls.find((u) => u.host === "www.wikidata.org").searchParams.has("maxlag"), false,
+    "Wikidata は複製の遅れでいつも断られるので maxlag を付けない");
   const again = readLinks(linkFile);
   assert.equal(again.geo.get("s1"), "名もない寺");
   calls.length = 0;

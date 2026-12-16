@@ -1,0 +1,28 @@
+name: Release
+
+# タグ v0.X.Y を送ると、CHANGELOG.md のその版の部分を本文にして GitHub Releases を作ります（#346）。
+# 手順は docs/releases.md。CHANGELOG に版の見出しが無いタグは、ここで止まります。
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Notes from CHANGELOG
+        env:
+          TAG: ${{ github.ref_name }}
+        run: node tools/release_notes.mjs "$TAG" > notes.md
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" --title "旅さき ${TAG#v}" --notes-file notes.md --verify-tag

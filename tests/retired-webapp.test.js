@@ -1,6 +1,6 @@
 // 2026-11-24: ブラウザで使う Web 版をやめ、サイトは旅さき（端末版・アプリ版）の紹介ページだけにしました。
 //
-//   ・Worker: /app・/app/・/index.html・/landing・/?p=… はトップへ 301（旧リンク・ホーム画面に置いた人）
+//   ・Worker: /app・/app/・/index.html・/?p=… は共有された旅程のページ /trip へ、/landing はトップへ 301（#514）
 //   ・Worker: トップ（/）は tour.html。中継（POST）はそのまま
 //   ・エリアのページ（WEBAPP=0 で組んだとき）に /app へのリンクが無い
 //   ・公開サイトの sw.js は、前の Web 版の Service Worker を外すだけのもの
@@ -20,11 +20,17 @@ const ASSETS = {
   },
 };
 
-test("Web 版の入口は、トップへ移す", async () => {
-  for (const path of ["/app", "/app/", "/app?q=%E6%B8%A9%E6%B3%89&go=1", "/index.html", "/landing", "/?p=abc"]) {
+test("Web 版の入口は、共有のリンクなら /trip（条件 p は引き継ぐ）、それ以外はトップへ移す", async () => {
+  const want = {
+    "/app": `${W}/trip`, "/app/": `${W}/trip`, "/app?q=%E6%B8%A9%E6%B3%89&go=1": `${W}/trip`,
+    "/app?p=abc_-": `${W}/trip?p=abc_-`, "/index.html": `${W}/trip`, "/?p=abc": `${W}/trip?p=abc`,
+    "/landing": `${W}/`, "/landing/": `${W}/`,
+  };
+  for (const [path, to] of Object.entries(want)) {
     const res = await worker.fetch(new Request(`${W}${path}`), { ASSETS }, {});
     assert.equal(res.status, 301, path);
-    assert.equal(res.headers.get("Location"), `${W}/`, path);
+    // Location に # を付けないので、/app#t=… の # の後ろはブラウザがそのまま引き継ぎます。
+    assert.equal(res.headers.get("Location"), to, path);
   }
 });
 

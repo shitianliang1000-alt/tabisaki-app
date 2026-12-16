@@ -26,6 +26,19 @@ const KEY = "tabisaki.history";
  * 旅程だけでなく、質問だけのチャットも1件に数えるので、そのぶん多めです。
  */
 export const MAX = 20;
+/**
+ * 残す日数。これより前に作った旅程・チャットは、読むときに消します（#446、docs/privacy.md）。
+ * 旅程は、どこへいつ行ったかの記録でもあるので、端末の中でも長く持ちすぎないようにします。
+ * 手元に残したい旅程は「ファイルで渡す」（js/transfer.js）で書き出せます。
+ */
+export const RETAIN_DAYS = 90;
+const DAY_MS = 86400000;
+
+/** 残す日数を過ぎたか。作った日時の無いものは、過ぎていないとみなします。 */
+export function isExpired(item, now = new Date()) {
+  return Number.isFinite(item?.savedAt) && now.getTime() - item.savedAt > RETAIN_DAYS * DAY_MS;
+}
+
 /** チャット1件に残すやりとりの数。古いものから落とします。 */
 export const CHAT_MSGS = 30;
 
@@ -34,12 +47,19 @@ function store(storage) {
 }
 
 /** 保存されている一覧。新しい順。 */
-export function loadHistory(storage) {
+export function loadHistory(storage, now = new Date()) {
   try {
     const raw = store(storage)?.getItem(KEY);
     if (!raw) return [];
     const list = JSON.parse(raw);
-    return Array.isArray(list) ? list.filter(isValid) : [];
+    if (!Array.isArray(list)) return [];
+    const valid = list.filter(isValid);
+    const keep = valid.filter((item) => !isExpired(item, now));
+    // 過ぎたものは、読んだときに端末からも消します。
+    if (keep.length < valid.length) {
+      try { store(storage)?.setItem(KEY, JSON.stringify(keep)); } catch { /* 消せなくても、出しません */ }
+    }
+    return keep;
   } catch {
     return [];   // 壊れていたら、無かったことにします
   }
@@ -61,7 +81,7 @@ function isValid(item) {
  * @returns {Array} 新しい一覧
  */
 export function addHistory(entry, storage, now = new Date()) {
-  if (!entry?.title || !entry?.state) return loadHistory(storage);
+  if (!entry?.title || !entry?.state) return loadHistory(storage, now);
   const id = keyOf(entry);
   const item = {
     id,
@@ -75,7 +95,7 @@ export function addHistory(entry, storage, now = new Date()) {
     // 使います。条件（state）は入力欄の文字なので、こちらも要ります。
     trip: entry.trip ? freezeItinerary(entry.trip) : null,
   };
-  const rest = loadHistory(storage).filter((x) => x.id !== id);
+  const rest = loadHistory(storage, now).filter((x) => x.id !== id);
   const list = [item, ...rest].slice(0, MAX);
   write(list, storage);
   return list;
@@ -104,7 +124,7 @@ export function addChat(entry, storage, now = new Date()) {
         ? { sources: httpsSources(m.sources).slice(0, 5) }
         : {}),
     }));
-  if (!entry?.id || !msgs.length) return loadHistory(storage);
+  if (!entry?.id || !msgs.length) return loadHistory(storage, now);
   const oneLine = (t) => String(t).replace(/\s+/g, " ").trim();
   const item = {
     id: String(entry.id),
@@ -114,7 +134,7 @@ export function addChat(entry, storage, now = new Date()) {
     savedAt: now.getTime(),
     msgs,
   };
-  const rest = loadHistory(storage).filter((x) => x.id !== item.id);
+  const rest = loadHistory(storage, now).filter((x) => x.id !== item.id);
   const list = [item, ...rest].slice(0, MAX);
   write(list, storage);
   return list;

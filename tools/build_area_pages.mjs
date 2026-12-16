@@ -331,7 +331,9 @@ function looseName(name) {
  * 書き出しの「〇〇は」と名前が、どちらにも含まれないときだけそう見ます。
  */
 function aboutSomethingElse(name, d) {
-  const m = /^([^、。（(]{1,30})(?:[（(][^）)]*[）)])?は/.exec(d);
+  // 「は」は話題の「は」だけを見ます。「陽明門をはじめ…」の「は」を話題と読むと、
+  // 日光東照宮の説明が「陽明門の説明」として消えていました。
+  const m = /^([^、。（(]{1,30}?)(?:[（(][^）)]*[）)])?は(?!じめ|ずれ|ず[、。]|た[^。]|や[^。]|る[かば]|っ)/.exec(d);
   if (!m) return false;
   const a = looseName(name);
   const b = looseName(m[1]);
@@ -514,7 +516,7 @@ ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(
 ${body}
 </main>
 <footer class="area-foot">
-  <p>収録データ: 国土数値情報・OpenStreetMap・Wikipedia ほか（出典は<a href="${rel}credits.html">著作権表記</a>のページにまとめています）。営業時間や料金は変わることがあります。お出かけ前に公式の情報をご確認ください。</p>
+  <p>収録データ: 国土数値情報・OpenStreetMap・Wikipedia ほか（出典は<a href="${rel}credits.html">著作権表記</a>のページにまとめています）。「ウィキペディア」と添えた説明は、その記事の書き出しです（CC BY-SA 4.0）。営業時間や料金は変わることがあります。お出かけ前に公式の情報をご確認ください。</p>
   <p><a href="${home(rel)}">旅さき</a> — 行きたいことから旅程をつくる・<a href="${rel}about.html">旅さきとは</a></p>
 </footer>
 </body>
@@ -522,15 +524,37 @@ ${body}
 `;
 }
 
+/** ウィキペディア日本語版の記事の URL。 */
+export function wikiUrl(title) {
+  return `https://ja.wikipedia.org/wiki/${encodeURIComponent(String(title).replace(/ /g, "_"))}`;
+}
+
+/**
+ * 収録の説明が読めないスポットに、記事の書き出しを付けます（data/wiki-enrich/area-descriptions.json、#428）。
+ * 中身は CC BY-SA 4.0 なので、出すときは記事へのリンクと一緒に出します（spotList）。
+ */
+export function attachWikiDescriptions(spots, doc) {
+  const records = doc?.records ?? {};
+  let n = 0;
+  for (const s of spots) {
+    if (s.id === "__proto__" || s.id === "constructor" || s.id === "prototype") continue;
+    if (Object.hasOwn(records, s.id)) { s.wikiDesc = records[s.id]; n++; }
+  }
+  return n;
+}
+
 function spotList(spots) {
   if (!spots.length) return "";
   return `<ul class="spots">
 ${spots.map((s) => {
     const desc = readableDescription(s);
+    const wiki = !desc && s.wikiDesc?.t ? s.wikiDesc : null;
     return `  <li>${spotIcon(s)}<span class="sp-name">${esc(s.name)}</span>`
       + `<span class="sp-meta">${esc(s.category ?? "")}`
       + `${s.fame_tier ? `・${esc(TIER_LABEL[s.fame_tier] ?? "")}` : ""}</span>`
       + (desc ? `<span class="sp-desc">${esc(desc)}</span>` : "")
+      + (wiki ? `<span class="sp-desc">${esc(wiki.t)}`
+        + `（<a href="${esc(wikiUrl(wiki.w))}" rel="noopener">ウィキペディア</a>・CC BY-SA 4.0）</span>` : "")
       + "</li>";
   }).join("\n")}
 </ul>`;
@@ -1069,6 +1093,10 @@ async function main(outDir) {
   for (const s of index.shards ?? []) {
     shards.set(s.file, (await readJson(join(ROOT, "kb", s.file))).spots ?? []);
   }
+  try {
+    const wiki = await readJson(join(ROOT, "data/wiki-enrich/area-descriptions.json"));
+    for (const list of shards.values()) attachWikiDescriptions(list, wiki);
+  } catch { /* 表が無ければ、収録の説明だけ */ }
 
   let base = DEFAULT_BASE;
   try {

@@ -9,6 +9,7 @@ import {
   SCRAPE_CONSENT_TEXT, defaultAppSettings, isModelName, loadAppSettings, saveAppSettings, scrapeConsentNow,
 } from "../packages/core/src/app-settings.js";
 import { isNativeApp } from "./native.js";
+import { hasLocationConsent, withdrawLocationConsent } from "./consent.js";
 
 /**
  * @param {{dialog: HTMLDialogElement, consent: HTMLDialogElement, native?: boolean,
@@ -101,11 +102,22 @@ export function setupSettingsPanel({ dialog, consent, native = isNativeApp(), st
   });
   dialog.querySelector("#settings-close").addEventListener("click", () => dialog.close());
 
+  // 位置情報の同意（js/consent.js、#446）。取り消すと、次に使うときにもう一度聞きます。
+  const locState = dialog.querySelector("#settings-location-state");
+  const locWithdraw = dialog.querySelector("#settings-location-withdraw");
+  const showLocation = () => {
+    const on = hasLocationConsent(storage);
+    if (locState) locState.textContent = on ? "位置情報の利用に同意しています。" : "位置情報の利用には、まだ同意していません（使うときに聞きます）。";
+    if (locWithdraw) locWithdraw.hidden = !on;
+  };
+  locWithdraw?.addEventListener("click", () => { withdrawLocationConsent(storage); showLocation(); });
+
   return {
     open() {
       current = loadAppSettings(storage);
       pendingConsent = null;
       fill(current);
+      showLocation();
       dialog.showModal();
     },
   };

@@ -26,7 +26,7 @@ for (const f of await readdir(assetsDir)) {
   versions[f] = hash(await readFile(join(assetsDir, f)));
 }
 
-const pages = ['tour.html', 'ssh.html', 'mobile.html', 'api.html']
+const pages = ['tour.html', 'ssh.html', 'mobile.html', 'api.html', 'trip.html']
   .filter((f) => existsSync(join(root, f)));
 if (existsSync(join(root, 'spots'))) {
   for (const f of await readdir(join(root, 'spots'))) if (f.endsWith('.html')) pages.push(`spots/${f}`);

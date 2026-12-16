@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>共有された旅程 | 旅さき</title>
+<meta name="description" content="旅さきで組んだ旅程を、アプリが無くても読めるページです。旅程はリンクの中にだけ入っていて、どこにも保存しません。">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="assets/tour.css?v=55e9eebc">
+<link rel="stylesheet" href="assets/tour-polish.css?v=12ae16ce">
+<link rel="stylesheet" href="assets/site.css?v=659fa8f1">
+<link rel="stylesheet" href="assets/trip.css?v=53393492">
+<script defer src="assets/site.js?v=39144b10"></script>
+<script type="module" src="js/trip-view.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<header class="lnav" id="lnav">
+  <div class="lnav-in">
+    <a class="lnav-name" href="./"><img src="mark.svg" alt="" width="20" height="20"><span><b>旅さき</b><small>共有された旅程</small></span></a>
+    <nav class="lnav-links" aria-label="サイトの中">
+      <a href="spots/index.html">観光地</a>
+      <a href="ssh.html">端末版</a>
+      <a href="mobile.html">アプリ版</a>
+      <a href="api.html">API</a>
+    </nav>
+    <a class="btn btn-sm" href="./#get">旅さきを入れる</a>
+  </div>
+</header>
+<main id="main">
+  <section class="sub-hero">
+    <p class="eyebrow">共有された旅程</p>
+    <h1 class="sub-title" id="trip-title">旅程を読んでいます…</h1>
+    <p class="sub-lead" id="trip-lead">旅程はこのリンクの中にだけ入っています。このページはそれを読んで並べるだけで、どこにも送りません。</p>
+  </section>
+  <section class="sec">
+    <div class="wrap">
+      <div id="trip-body" class="trip-body" aria-live="polite">
+        <noscript><p>旅程を読むには JavaScript が要ります。</p></noscript>
+      </div>
+      <p class="trip-note">営業時間や便は変わることがあります。出発前にもう一度確かめてください。旅程を直したり組み直したりするには、<a href="./#get">旅さき（端末版・アプリ版）</a>をお使いください。</p>
+    </div>
+  </section>
+</main>
+<footer class="foot"><div class="wrap foot-in">
+  <a class="foot-brand" href="./"><img src="mark.svg" alt="" width="22" height="22"><span>旅さき</span></a>
+  <nav aria-label="ほかのページ"><a href="spots/index.html">観光地</a><a href="ssh.html">端末版</a><a href="mobile.html">アプリ版</a><a href="api.html">API</a><a href="credits.html">著作権表記</a><a href="privacy.html">プライバシー</a></nav>
+</div></footer>
+</body>
+</html>

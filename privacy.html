@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 読むだけのページです。スクリプトは動かしません。元の棚卸しは docs/privacy.md（#446）。
+     文を変えたら、アプリの同意の文（js/consent.js の CONSENT_TEXT・CONSENT_VERSION）も見直してください。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:; script-src 'none'; base-uri 'self'; form-action 'none'">
+<title>プライバシーポリシー | 旅さき</title>
+<meta name="description" content="旅さきが、位置情報・旅程の履歴などをどう扱うか（何に使い、どこに置き、いつ消すか）。">
+<link rel="canonical" href="https://tabisaki-github-io.shitianliang1000.workers.dev/privacy.html">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/hig-tokens.css">
+<link rel="stylesheet" href="css/hig.css">
+<link rel="stylesheet" href="css/area.css">
+</head>
+<body>
+<header class="area-bar">
+  <a class="brand" href="./"><img src="mark.svg" alt="" width="22" height="22">旅さき</a>
+  <a class="bar-link" href="./#get">旅さきを入れる</a>
+</header>
+<main class="area credits-page">
+<h1>プライバシーポリシー</h1>
+<p>旅さき（端末版・アプリ版・この紹介サイト）が、利用者の情報をどう扱うかを書きます。旅さきは、旅程を<strong>利用者の端末の中で</strong>組むことを基本にしています。アカウントはありません。</p>
+
+<h2>1. 位置情報（現在地）</h2>
+<ul>
+  <li>使うのは、利用者がボタンを押したときだけです。使いみちは次の2つに限ります。
+    <ul>
+      <li>「現在地から探す」… いちばん近い駅を、出発地の欄に入れる</li>
+      <li>旅の当日の「着いたら知らせる」… 次の立ち寄り先に着いたかを見る</li>
+    </ul></li>
+  <li>初めて使う前に、この使いみちを画面に出して同意をいただきます。同意は設定からいつでも取り消せます。端末の設定で位置情報の許可を切ることもできます。</li>
+  <li>現在地は端末の中で比べるだけで、<strong>どこにも送らず、保存もしません</strong>。</li>
+  <li>現在地を使わなくても、駅名を入れればすべての機能を使えます。</li>
+</ul>
+
+<h2>2. 端末の中に残るもの</h2>
+<table>
+  <thead><tr><th>もの</th><th>残す期間</th></tr></thead>
+  <tbody>
+    <tr><td>作った旅程と、質問のやりとり（20件まで）</td><td>作ってから3か月（90日）。過ぎたものは自動で消えます</td></tr>
+    <tr><td>旅のあとの感想（50件まで）</td><td>3か月（90日）</td></tr>
+    <tr><td>位置情報の同意（同意した日時だけ）</td><td>取り消すまで</td></tr>
+    <tr><td>設定（データの取り方・AI など）</td><td>変えるまで</td></tr>
+    <tr><td>端末版の自分用の記録（タグ・評価・行った日など）</td><td>利用者が消すまで（自分で付ける記録なので、自動では消しません）</td></tr>
+  </tbody>
+</table>
+<p>これらは開発者には届きません。手元に残したい旅程は「ファイルで渡す」で書き出せます。</p>
+
+<h2>3. 外へ送るもの</h2>
+<ul>
+  <li><strong>AI に聞くとき</strong>… 入力した希望の文と、選ぶ元になる観光地の候補を、旅さきの中継（Cloudflare Workers）を通して AI に送ります。現在地は入れません。中継は文を残しません。</li>
+  <li><strong>ネット検索</strong>… 検索の語を検索の会社に送ります。同じ語は中継が1日だけ覚えます。</li>
+  <li><strong>乗り換え・天気・地図</strong>… 駅名・地名・地図の範囲を、それぞれの公式の API に送ります。</li>
+  <li><strong>使われかたの件数</strong>… 入口ごとの回数と国（JP など）だけを数え、90日で消します。IP・入力した文・地名・旅程・位置は残しません。設定で止められます。</li>
+  <li><strong>共有のリンク</strong>… 旅程はリンクの「#」の後ろに入っていて、サーバーには届きません。渡した相手だけが読めます。</li>
+  <li><strong>感想</strong>… 利用者が GitHub の画面で自分で送ったときだけ届きます（GitHub の Issue は公開されます）。</li>
+</ul>
+
+<h2>4. 匿名化</h2>
+<p>中継で利用者を区別して数えるときは、その日だけの乱数（塩）と IP からハッシュを作り、頭の8文字だけを使います。塩は日ごとに作り直して消すので、日をまたいで同じ人だとは分からず、IP にも戻せません。</p>
+
+<h2>5. 送らないもの</h2>
+<p>現在地、端末の識別子、広告用の ID、連絡先、名前やメールアドレス。</p>
+
+<h2>6. 変えるとき</h2>
+<p>このページを変えるときは、変更の履歴（GitHub）に残します。位置情報の使いみちを変えるときは、アプリでもう一度同意をいただきます。</p>
+<p>お問い合わせは、<a href="https://github.com/shitianliang1000-alt/tabisaki-app/issues">GitHub の Issue</a> へお願いします。</p>
+</main>
+<footer class="area-foot">
+  <p><a href="./">旅さき</a> — 行きたいことから旅程をつくる・<a href="credits.html">著作権表記</a></p>
+</footer>
+</body>
+</html>

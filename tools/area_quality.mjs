@@ -45,7 +45,12 @@ export function mismatchOf(spot) {
 }
 
 /** エリア単位の品質指標を集計し、悪い順に並べて返す（純関数）。 */
-export function analyzeAreaQuality(regions, spots) {
+/**
+ * @param {Array} regions
+ * @param {Array} spots
+ * @param {object} [wiki] data/wiki-enrich/area-descriptions.json の records（収録の説明が読めないものに、ページで添える書き出し）
+ */
+export function analyzeAreaQuality(regions, spots, wiki = {}) {
   const byRegion = new Map(regions.map((r) => [r.id, {
     id: r.id, name: r.name, prefecture: r.prefecture,
     spots: 0, descMissing: 0, descShort: 0, mismatches: [],
@@ -54,7 +59,7 @@ export function analyzeAreaQuality(regions, spots) {
     const a = byRegion.get(s.regionId);
     if (!a) continue;
     a.spots++;
-    const desc = s.description ?? "";
+    const desc = s.description || (Object.hasOwn(wiki, s.id) ? wiki[s.id].t : "") || "";
     if (!desc) a.descMissing++;
     else if (desc.length < SHORT_DESC) a.descShort++;
     const mm = mismatchOf(s);
@@ -96,7 +101,9 @@ export function regressions(now, base, tolerance = TOLERANCE_PT) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const kbDir = path.join(ROOT, "kb");
   const { regions, spots } = loadKb(kbDir);
-  const rows = analyzeAreaQuality(regions, spots);
+  let wiki = {};
+  try { wiki = JSON.parse(readFileSync(path.join(ROOT, "data/wiki-enrich/area-descriptions.json"), "utf8")).records ?? {}; } catch { /* 無ければ収録だけ */ }
+  const rows = analyzeAreaQuality(regions, spots, wiki);
   const totals = rows.reduce((acc, r) => ({
     descMissing: acc.descMissing + r.descMissing,
     descShort: acc.descShort + r.descShort,

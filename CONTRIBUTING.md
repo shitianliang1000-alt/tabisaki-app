@@ -1,7 +1,7 @@
 ## Getting Started
 まず [docs/](docs) の文書を読んで、コードと開発の環境に慣れてください。しくみとファイルの構成は [docs/architecture.md](docs/architecture.md)、Web 版を手元で動かす・試験する手順は [docs/web-development.md](docs/web-development.md) です。手が足りていない作業は [Issue](../../issues) にあります。「good first issue」の印が付いたものから始めるのがおすすめです。これからの大きな計画は [docs/roadmap.md](docs/roadmap.md) にあります。
 
-質問やアイデアは [Discussions](../../discussions)（無いときは Issue の「機能の要望」）へ、不具合は Issue の「不具合の報告」へ、スポットの情報のまちがいは Issue の「スポット情報の訂正」へどうぞ。脆弱性は **Issue に書かず**、[SECURITY.md](SECURITY.md) の方法で知らせてください。大きな変更は、取りかかる前に Issue で相談してください。
+使いかたの質問は [Discussions の Q&A](../../discussions/categories/q-a)、まだ固まっていないアイデアは [Ideas](../../discussions/categories/ideas) へ（使い分けは [docs/community.md](docs/community.md)）、不具合は Issue の「不具合の報告」へ、スポットの情報のまちがいは Issue の「スポット情報の訂正」へどうぞ。脆弱性は **Issue に書かず**、[SECURITY.md](SECURITY.md) の方法で知らせてください。大きな変更は、取りかかる前に Issue で相談してください。
 
 要るのは Node.js 22 以上と Python 3（簡単なサーバーに使うだけ）です。ビルドは要りません。
 

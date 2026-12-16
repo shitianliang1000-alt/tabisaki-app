@@ -1,0 +1,30 @@
+title: "[質問] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        使いかたの質問はここへどうぞ。答えが付いたら「Mark as answer」で印を付けてください。
+        不具合（こうなるはずなのに、ならない）は Issue の「不具合の報告」へ、脆弱性は SECURITY.md の方法で知らせてください。
+  - type: textarea
+    id: question
+    attributes:
+      label: 知りたいこと
+      placeholder: 例) ./tabisaki plan で、帰りの新幹線の時刻を決めて組むには？
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: どこで使っていますか
+      options:
+        - 携帯アプリ（iPhone・Android）
+        - CLI（./tabisaki）
+        - 紹介サイト
+        - 自分で動かしている中継（Worker・PHP）
+        - その他
+  - type: textarea
+    id: tried
+    attributes:
+      label: 試したこと
+      description: コマンドや画面の様子。個人の情報（名前・住所・いる場所）は書かないでください

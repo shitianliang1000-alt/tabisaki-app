@@ -26,7 +26,7 @@ const HELP = `使いかた: tabisaki plan "<希望の文>" [オプション]
   --start=<HH:MM>     出発の時刻（既定: 08:00）
   --back=<HH:MM>      最終日に帰り着く時刻（既定: 20:00）
   --transport=<手段>  any / transit / car / walk / local（既定: any）
-  --output=<形式>     markdown / text / json / ics（既定: markdown）
+  --output=<形式>     markdown / text / json / ics / csv（既定: markdown）
   --lang=<言語>       ja / en（既定: ja。環境変数 TABISAKI_LANG でも決められます）
   --kb=<名前>         ユーザーKB（~/.tabisaki/kbs/<名前>/）を公式の収録に重ねて組む
                       （書かなければ kb switch で決めたもの。--kb=official で重ねない）
@@ -87,6 +87,7 @@ const HELP = `使いかた: tabisaki plan "<希望の文>" [オプション]
   tabisaki gap --at=<駅> --min=<分> [--time=HH:MM] [--visited=寺社,…]
                       空き時間で歩いて往復できる立ち寄り先（隙間時間レーダー。docs/gap-radar.md）
   tabisaki spot help  スポットに別名・営業時間・季節・写真を足す（出典と確認の状態つき）
+  tabisaki tag help   自分用のタグ・評価・メモ・行った記録・行きたい場所（~/.tabisaki/personal.json）
   tabisaki area help  自分でエリアを決める
   tabisaki help       これを出す
   tabisaki --version  版を出す
@@ -333,6 +334,10 @@ async function planWith(core, opts, wish, { stderr, local = null }) {
 export async function main(argv, {
   stdout = process.stdout, stderr = process.stderr, stdin = process.stdin, env = process.env,
 } = {}) {
+  if (["tag", "rate", "memo", "visited", "wishlist", "mine"].includes(argv[0])) {
+    const personal = await import("./personal.mjs");
+    return personal.main(argv, { stdout, stderr, env });
+  }
   if (argv[0] === "route") {
     const { runRoute } = await import("./route.mjs");
     return runRoute(argv.slice(1), { stdout, stderr });
@@ -421,7 +426,7 @@ export async function main(argv, {
     }
     const output = opts.output ?? (cmd === "trace" ? "text" : "markdown");
     if (cmd === "trace" && !["text", "json"].includes(output)) throw usage("tabisaki trace の --output は text / json のどちらかです");
-    if (!["markdown", "md", "text", "json", "ics"].includes(output)) throw usage(`--output は markdown / text / json / ics のどれかです`);
+    if (!["markdown", "md", "text", "json", "ics", "csv"].includes(output)) throw usage(`--output は markdown / text / json / ics / csv のどれかです`);
     const core = await import("../../core/index.mjs");
     if (opts.lang !== undefined && !core.pickLang(opts.lang)) throw usage(`--lang は ${core.LANGS.join(" / ")} のどれかです`);
     const lang = core.resolveLang(opts.lang);
@@ -506,6 +511,7 @@ export async function main(argv, {
     const scraped = await scrapeIfAllowed(core, result, { env, stderr });
     let text = output === "ics" ? await core.toIcs(result)
       : output === "json" ? core.toJson(scraped ? { ...result, scraped } : result)
+      : output === "csv" ? core.toCsv(result)
       : output === "text" ? core.toPlainText(result, { lang }) : core.toMarkdown(result, { lang });
     if (scraped && (output === "markdown" || output === "md" || output === "text")) {
       const sc = await import("../../core/src/scrape.js");

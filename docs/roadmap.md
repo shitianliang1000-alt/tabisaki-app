@@ -45,7 +45,7 @@
 | 道具の呼び出しを JSON Schema でしばる（vLLM の Guided Decoding・比べる道具） | ✅ しくみと比べる道具。本物のモデルでの数字はまだ（[guided-decoding.md](./guided-decoding.md)） | #435 |
 | 自前でチューニングした Gemma（学習データの書き出し・採点・中継の切り替え） | 🚧 準備だけ。学習・公開はまだ（[own-model.md](./own-model.md)） | — |
 | 地域ごとの知識ベースの切り出し・似たスポットの検索 | ✅ `tabisaki kb extract`・`kb index`・`similar`（[kb-extract.md](./kb-extract.md)） | #353 |
-| 自分で足し・直せる知識ベース（公式の `kb/` には触らない重ね合わせ） | 🚧 一部（形・重ね合わせ・控え・`--kb`・`spot add/edit/rm`・CSV/GeoJSON/KML の取り込み・書き出し・`kb fork/switch/diff/merge/validate/stats`・履歴と取り消し `spot history/undo/redo/blame`・`kb snapshot`・`spot batch`・git への写し・関係とかたまりと回る順番 `spot relate/cluster/route/gap`。残りはタグ・評価・メモ #356。[docs/user-kb.md](./user-kb.md)） | #354〜#358 #360 |
+| 自分で足し・直せる知識ベース（公式の `kb/` には触らない重ね合わせ） | 🚧 一部（形・重ね合わせ・控え・`--kb`・`spot add/edit/rm`・CSV/GeoJSON/KML の取り込み・書き出し・`kb fork/switch/diff/merge/validate/stats`・履歴と取り消し `spot history/undo/redo/blame`・`kb snapshot`・`spot batch`・git への写し・関係とかたまりと回る順番 `spot relate/cluster/route/gap`。自分用のタグ・評価・メモ・行った記録・行きたい場所 `tag/rate/memo/visited/wishlist/mine`（[docs/personal.md](./personal.md)）。[docs/user-kb.md](./user-kb.md)） | #354〜#358 #360 |
 | 旅程を YAML で書いて組む・試す・比べる（Journey as Code）、lint・fmt | 📝 計画 | #359 #364 |
 | スポットの補完・写真・季節・営業時間・別名、自分で決めるエリア（`./tabisaki spot`・`area`、[spot-data.md](./spot-data.md)） | ✅ ある（端末から。出典・確認の状態・鮮度つき。Web 版の画面にはまだ出ない） | #361 |
 | 旅程の模擬実行・天気での組み直し | ✅ `tabisaki simulate`・`tabisaki replan --weather-check`（[journey-as-code.md](./journey-as-code.md)）。Web 版は天気・混雑での組み直し | #362 |
@@ -73,7 +73,7 @@
 |---|---|---|
 | プラグインの仕組み（[plugins.md](./plugins.md)） | 🚧 一部（データだけの第1版: ひな形と除外。CLI で使える） | #375 |
 | 公開 API の認証・回数の制限（[api.md](./api.md)） | ✅ ある（鍵・回数・CORS・Host の確かめ） | #376 |
-| JS/TS・Python の SDK | 📝 計画 | #377 |
-| 書き出し・外部サービス連携の順番 | 📝 計画 | #378 |
+| JS/TS・Python の SDK | ✅ JS（型つき）を `packages/sdk` に。Python は API を直接（[sdk.md](./sdk.md)） | #377 |
+| 書き出し・外部サービス連携の順番 | ✅ CSV 書き出しを足し、順番を決めた（[integrations.md](./integrations.md)） | #378 |
 | 携帯アプリ化（Capacitor で Android の apk を作れる。iOS は Xcode で。[mobile.md](./mobile.md)） | 🚧 一部（試験版。ストアはまだ） | #385 |
 | 公共交通オープンデータ（ODPT）の時刻表との連携 | 📝 計画 | — |
