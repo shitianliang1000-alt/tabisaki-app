@@ -41,6 +41,15 @@ sys.path.insert(0, HERE)
 import sft_format as F  # noqa: E402
 import config as C  # noqa: E402
 
+
+def unshadow_datasets():
+    """training/ の下に datasets/（学習データの置き場）があり、探す場所に training/ があると Hugging Face の
+    datasets と取り違えて transformers が止まる（datasets を入れていない PC）。学習の前に探す場所から外す。"""
+    sys.path[:] = [x for x in sys.path if os.path.abspath(x or ".") != HERE]
+    mod = sys.modules.get("datasets")
+    if mod is not None and getattr(mod, "__file__", None) is None:  # 取り違えて読んだ名前空間だけ忘れる
+        del sys.modules["datasets"]
+
 TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
 
 
@@ -168,23 +177,46 @@ def load_unsloth(a):
         model, finetune_vision_layers=False, finetune_language_layers=True,
         finetune_attention_modules=True, finetune_mlp_modules=True,
         r=a.r, lora_alpha=a.alpha, lora_dropout=a.dropout, bias="none", random_state=a.seed)
-    tok = get_chat_template(tok, chat_template="gemma-4")
+    # Gemma のときだけ Gemma 4 の会話の形に。ほかのモデルは、そのモデル自身の形（チャットテンプレート）を使う
+    if is_gemma(a):
+        tok = get_chat_template(tok, chat_template="gemma-4")
     return model, tok
+
+
+def is_gemma(a):
+    return bool(a.model_key) or "gemma" in str(a.base).lower()
+
+
+def device_kind():
+    """'cuda'・'mps'（Apple シリコン）・'cpu'。"""
+    import torch
+    if torch.cuda.is_available():
+        return "cuda"
+    mps = getattr(torch.backends, "mps", None)
+    if mps is not None and mps.is_available():
+        return "mps"
+    return "cpu"
 
 
 def load_peft(a):
     import torch
     from peft import LoraConfig, get_peft_model
     from transformers import AutoModelForCausalLM, AutoProcessor, AutoTokenizer
-    cuda = torch.cuda.is_available()
-    dtype = torch.bfloat16 if cuda and torch.cuda.is_bf16_supported() else (torch.float16 if cuda else torch.float32)
+    dev = device_kind()
+    cuda = dev == "cuda"
+    if cuda:
+        dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    elif dev == "mps":
+        dtype = torch.bfloat16  # Apple の GPU。float32 だと E2B でもメモリ 20GB を超える
+    else:
+        dtype = torch.float32
     try:
         tok = AutoTokenizer.from_pretrained(a.base)
     except Exception:
         tok = AutoProcessor.from_pretrained(a.base).tokenizer
     model = AutoModelForCausalLM.from_pretrained(a.base, dtype=dtype)
-    if cuda:
-        model = model.to("cuda")
+    if dev != "cpu":
+        model = model.to(dev)
     # 言葉の層だけに。名前に vision・audio を含む層には付けない。
     names = sorted({n for n, mod in model.named_modules()
                     if n.split(".")[-1] in TARGETS and not any(x in n for x in ("vision", "audio"))
@@ -227,6 +259,7 @@ def main(argv=None):
         return report
     if a.model_warning:
         print(f"注意: {a.model_warning}")
+    unshadow_datasets()
     import torch
     from transformers import Trainer, TrainerCallback, TrainingArguments, set_seed
     set_seed(a.seed)
@@ -262,7 +295,8 @@ def main(argv=None):
                 losses.append({"step": state.global_step, **{k: v for k, v in logs.items()
                                                              if isinstance(v, (int, float))}})
 
-    cuda = torch.cuda.is_available()
+    dev = device_kind()
+    cuda = dev == "cuda"
     bf16 = cuda and torch.cuda.is_bf16_supported()
     args = TrainingArguments(
         output_dir=os.path.join(a.out, "checkpoints"),
@@ -274,7 +308,7 @@ def main(argv=None):
         eval_strategy="epoch" if evals else "no", save_strategy="no",
         optim="adamw_8bit" if cuda and backend == "unsloth" else "adamw_torch",
         bf16=bf16, fp16=cuda and not bf16, seed=a.seed, report_to=[],
-        remove_unused_columns=False, use_cpu=not cuda,
+        remove_unused_columns=False, use_cpu=dev == "cpu",
         gradient_checkpointing=cuda and backend == "peft",
     )
     trainer = Trainer(model=model, args=args, train_dataset=Rows(train),
@@ -307,7 +341,7 @@ def main(argv=None):
         "base": a.base, "model_key": a.model_key, "model_warning": a.model_warning, "config": a.config or None,
         "backend": backend, "started": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(t0)),
         "seconds": round(time.time() - t0, 1), "git": git_commit(),
-        "device": torch.cuda.get_device_name(0) if cuda else "cpu",
+        "device": torch.cuda.get_device_name(0) if cuda else dev,
         "lora": {"r": a.r, "alpha": a.alpha, "dropout": a.dropout},
         "train": {"lr": a.lr, "batch": a.batch, "grad_accum": a.grad_accum, "epochs": a.epochs,
                   "max_steps": a.max_steps, "max_len": a.max_len, "seed": a.seed, "load_4bit": a.load_4bit},

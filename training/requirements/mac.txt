@@ -1,0 +1,7 @@
+# Apple シリコンの Mac で学習するときの道具（PEFT。GPU は torch の MPS で使う）。
+# Unsloth は Mac での学習にまだ正式には対応していないので使いません（2026-12 時点）。
+torch>=2.6
+transformers>=5.0
+peft>=0.17
+accelerate
+safetensors

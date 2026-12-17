@@ -5,6 +5,9 @@
 学習・GGUF・採点・合否の一巡のくわしい決めごとは [docs/training.md](../docs/training.md)、
 データセットの中身は [docs/datasets.md](../docs/datasets.md)、自前のモデルを持つわけは [docs/own-model.md](../docs/own-model.md) です。
 
+> 自分の PC で、道具の導入からモデル選び・学習・使えるようにするまでを一本で進めるなら
+> `./tabisaki ai start`（[docs/local-ai.md](../docs/local-ai.md)）。下の手順を PC に合わせて呼びます。
+
 ## 1. どの Gemma 4 を使うか
 
 2026-12 時点で確かめられた Gemma 4 は、次の4つです（Apache-2.0。同意の手続きは要りません）。

@@ -1,0 +1,7 @@
+# NVIDIA の GPU（Linux・WSL2）で学習するときの道具（./tabisaki ai setup が .tabisaki/venv に入れる）。
+# Unsloth が、合う版の torch（CUDA 入り）・transformers・peft・trl をまとめて入れます。
+# 学習のあとの GGUF も Unsloth が作ります（はじめに llama.cpp を組み立てるので cmake と C++ のコンパイラが要ります）。
+unsloth
+transformers>=5.0
+peft>=0.17
+accelerate

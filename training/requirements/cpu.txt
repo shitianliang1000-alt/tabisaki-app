@@ -1,0 +1,7 @@
+# GPU の無い機械の道具（PEFT・CPU）。torch は CPU 版を先に入れます（./tabisaki ai setup が
+# --index-url https://download.pytorch.org/whl/cpu で）。CPU での本番の学習は現実的ではなく、
+# ./tabisaki ai train --quick で道具が通るかを見る用です。
+transformers>=5.0
+peft>=0.17
+accelerate
+safetensors

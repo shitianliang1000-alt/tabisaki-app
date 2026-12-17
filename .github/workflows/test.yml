@@ -36,6 +36,14 @@ jobs:
           bash -n training/pipeline.sh && bash -n training/to_gguf.sh
           node --check training/eval_gate.mjs
           python3 -m unittest discover -s training -p 'test_*.py'
+          # 自分の PC での導入〜学習〜利用（./tabisaki ai。GPU も Ollama も無い機械で、調べる・選ぶ・見積もるところまで）
+          sh -n tabisaki
+          ./tabisaki ai doctor
+          ./tabisaki ai models
+          TABISAKI_AI_STATE=$RUNNER_TEMP/ai ./tabisaki ai choose 27b
+          TABISAKI_AI_STATE=$RUNNER_TEMP/ai ./tabisaki ai setup --dry-run --no-build
+          TABISAKI_AI_STATE=$RUNNER_TEMP/ai ./tabisaki ai train --dry-run --tag ci-dry
+          test -f runs/ci-dry/dry_run.json
           node tools/build_datasets.mjs --check >> "$GITHUB_STEP_SUMMARY"
       # GTFS-JP の取得・検査・OTP への反映の道具（落とさずに試せる部分。docs/gtfs-pipeline.md）
       - name: GTFS pipeline tools

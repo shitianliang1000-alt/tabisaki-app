@@ -9,9 +9,13 @@
 #   CORPUS=~/spots-finetune.jsonl CONFIG=training/configs/gemma4-26b-a4b-spots.json bash training/pipeline.sh
 #                                             # 観光地ごとの説明文の束も入れる（tools/spot_corpus.mjs。束はリポジトリに入れない）
 #
+# 自分の PC で、道具の導入からモデル選び・使えるようにするまでをまとめて進めるなら ./tabisaki ai start
+# （training/local.py。docs/local-ai.md）。そちらも最後はこのスクリプトを呼びます。
+#
 # 1. 学習データを書き出す        node tools/export_training_data.mjs
 # 2. LoRA をかける                python training/train_lora.py（Unsloth があれば Unsloth）
-# 3. GGUF Q4_K_M にして Ollama へ  Unsloth なら 2 の中で。PEFT なら training/to_gguf.sh（LLAMA_CPP が要る）
+# 3. GGUF Q4_K_M にして Ollama へ  Unsloth なら 2 の中で。PEFT なら training/to_gguf.sh
+#                                 （llama.cpp。LLAMA_CPP か .tabisaki/llama.cpp。llama-quantize が無ければ Q8_0）
 # 4. 採点                         node tools/model_eval.mjs（Ollama の OpenAI 互換の入口）
 # 5. 合否                         node training/eval_gate.mjs（training/baseline.json）
 #
@@ -69,8 +73,8 @@ else
   mkdir -p "$RUN/gguf"
   [ "$(dirname "$GGUF")" = "$RUN/gguf" ] || mv "$GGUF" "$RUN/gguf/$NAME-Q4_K_M.gguf"
   GGUF=$(ls "$RUN"/gguf/*.gguf | grep -i q4_k_m | head -1)
-  # Modelfile は旅さきのもの（会話の形と止める印）を使う
-  sed "s|@GGUF@|./$(basename "$GGUF")|" training/Modelfile.in > "$RUN/gguf/Modelfile"
+  # Modelfile は旅さきのもの（Gemma なら会話の形と止める印。ほかのモデルはモデル自身の形）
+  python3 training/write_modelfile.py --from "./$(basename "$GGUF")" --run "$RUN" --out "$RUN/gguf/Modelfile"
   ( cd "$RUN/gguf" && sha256sum "$(basename "$GGUF")" > SHA256SUMS && ollama create "$NAME" -f Modelfile )
 fi
 
