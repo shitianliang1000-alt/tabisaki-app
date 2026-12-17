@@ -93,6 +93,47 @@ node training/eval_gate.mjs --after=runs/e4b/eval.json
 評価用に回った場所は、学習用の行の答えにも出しません（評価の答えを先に覚えさせないため）。
 これで学習データは 2,487 行から **6,000 行ほど**になります。
 
+## 3.5 観光地ごとの説明文の束（spots-finetune.jsonl）も学ばせる
+
+収録の1件ずつに、所在地・最寄り停留所・周辺の場所・説明の本文をまとめた束（1行1か所の JSONL、約5.4万行・92MB）を、
+`tools/spot_corpus.mjs` が「〇〇について詳しく教えて」→ 本文、の行（`meta.task` は `spot_corpus`）に直して足します。
+
+**束はリポジトリに入れません。** Wikipedia の本文（CC BY-SA）と国土数値情報（非商用・再配布不可）が入っているためです。
+学習する機械に置いて、場所を教えます。
+
+```sh
+# 置き場所の既定は .tabisaki/spots-finetune.jsonl（.gitignore 済み）。別の場所なら CORPUS=… か --corpus=…
+node tools/spot_corpus.mjs ~/spots-finetune.jsonl --noncommercial --verify=high    # 何行入るか・何をなぜ外すかだけ見る
+DRY_RUN=1 CORPUS=~/spots-finetune.jsonl CONFIG=training/configs/gemma4-26b-a4b-spots.json bash training/pipeline.sh
+CORPUS=~/spots-finetune.jsonl CONFIG=training/configs/gemma4-26b-a4b-spots.json bash training/pipeline.sh   # GPU の機械で
+```
+
+束の中身（2026-12-16 に確かめたもの）
+
+| 束の source | 行 | 中身 | 区分 |
+| --- | ---: | --- | --- |
+| public | 40,843 | kb/ のスポットと同じ id。うち 24,334 行に Wikipedia の本文 | kb/ の出どころどおり（CC0・Yahoo! の座標・ODbL・CC BY-SA …） |
+| mlit | 12,931 | 国土数値情報 P12 観光資源（n…）・P27 文化施設（p27-…） | 非商用・再配布不可 |
+
+ほかに、ほぼ全行の「最寄り停留所」は国土数値情報 P11（バス停・非商用）から来ています。
+個人の名前・連絡先は見つかりませんでした（電話番号は施設の代表番号が10件ほど）。
+
+入れかたの決まり（書き出しの区分・裏取りと同じ）
+
+- 行そのものは、kb/ のスポットの区分で入れるかを決めます。kb/ に無い mlit の行は国土数値情報（`--with-kokudo` か `--noncommercial` のとき）
+- 説明の本文（所在地・停留所・周辺などの決まった行と、束が作った紹介文以外）は、Wikipedia か収録の説明文なので `--with-cc-by-sa` のときだけ
+- 最寄り停留所は、kb/stops-rail.json の駅名なら常に、バス停なら国土数値情報を入れるときだけ
+- `&#8451;` などの文字の参照を戻し、同じ行の重なりを1つにし、別の記事（「〇〇一覧」）の本文は外します
+- 評価用に回った場所（約5%）の行は学習に入れません。国土数値情報の行は裏取りの記録が無いので、国の一覧として `high` と同じに扱います
+
+| 書き出しの引数 | 束から入る行 | 学習の行（全体） |
+| --- | ---: | ---: |
+| 既定（Apache-2.0 で出せる範囲） | 1,511 | — |
+| `--noncommercial --verify=high`（`gemma4-26b-a4b-spots.json`） | 40,897 | 130,686 |
+
+`--noncommercial --verify=high` で外れるのは、裏取りが低い 9,706 行・出どころ不明（opendata）1,077 行・評価用の場所 2,094 行です。
+**この重みは非商用で、公開しません**（§5）。
+
 ## 4. 採点
 
 `tools/model_eval.mjs` に、特徴についての点を4つ足しました（合否の下限は `baseline.json`。どれも仮の値）。
@@ -124,5 +165,6 @@ node training/eval_gate.mjs --after=runs/e4b/eval.json
 | 特徴の取り出しと6種類の問いの生成 | 既定の範囲で約3,600行・1秒。`--noncommercial --verify=high` で約6万行・50秒 |
 | 採点の仕組み（手本の答えを採点） | feature.* はすべて 1.0 |
 | ドライラン（4つの設定ファイル） | 通る。「27b」「E26B」は 26B-A4B に読み替えて注意を出す |
-| 試験 | `tests/spot-features.test.js`（7件）・`training/test_config.py`（7件）。CI で回ります |
+| 説明文の束のドライラン（26B-A4B） | 学習 130,686 行・1周 8,168 歩（1×16）・トークン約2,780万・GPU のメモリ 40GB の目安。書き出し 80秒ほど |
+| 試験 | `tests/spot-corpus.test.js`（7件）・`tests/spot-features.test.js`（7件）・`training/test_config.py`（7件）。CI で回ります |
 | **GPU での学習** | **まだ。** この環境に GPU が無いため。Colab か RunPod で `bash training/pipeline.sh` を回すと埋まります |
