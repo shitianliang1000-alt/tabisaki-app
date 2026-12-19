@@ -1,0 +1,5 @@
+# fetch_deps.sh が落とすもの・組み立ての結果（リポジトリには入れない）
+/deps/
+/out/
+/build/
+/assets/fonts/*.ttf
