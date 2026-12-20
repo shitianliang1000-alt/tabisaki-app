@@ -72,9 +72,29 @@ void ui_hairline(float x, float y, float w, Color c);
 void ui_vhairline(float x, float y, float h, Color c);
 void ui_shadow(float x, float y, float w, float h, float r, float strength);
 
+/* 表現のための部品（ホームの景色・押したときの波紋など） */
+/* 上下のなめらかな色の変化 */
+void ui_vgradient(float x, float y, float w, float h, Color top, Color bottom);
+/* 左右のなめらかな色の変化（角丸なし） */
+void ui_hgradient(float x, float y, float w, float h, Color left, Color right);
+/* 稜線: xs[i] = x0 + w * i / (n-1) の高さ ys[i] から bottom までを塗る */
+void ui_ridge(const float *ys, int n, float x0, float w, float bottom, Color c);
+/* 凸な多角形（pts は x, y の並び。最大 32 点） */
+void ui_poly(const float *pts, int n, Color c);
+/* ぼかした影（四角の外へなめらかに消える。blur はぼかしの幅） */
+void ui_soft_shadow(float x, float y, float w, float h, float blur, Color c);
+/* やわらかい光（中心が濃く外へ消える円） */
+void ui_glow(float cx, float cy, float r, Color c);
+/* 角丸の外側を、下の色 under で塗りつぶす（切り抜いた絵の角を丸める） */
+void ui_round_mask(float x, float y, float w, float h, float r, Color under);
+/* 四角に切り抜いて描く（入れ子不可）。ui_clip_end で戻す */
+void ui_clip(float x, float y, float w, float h);
+void ui_clip_end(void);
+
 /* アイコン（size は一辺 pt） */
 enum { ICON_SEARCH, ICON_BOOKMARK, ICON_BOOKMARK_FILL, ICON_SETTINGS, ICON_CHEVRON_R, ICON_CHEVRON_L,
-       ICON_CLOSE, ICON_PIN, ICON_TRAIN, ICON_WALK, ICON_CHECK, ICON_SPARKLE, ICON_CLOCK };
+       ICON_CLOSE, ICON_PIN, ICON_TRAIN, ICON_WALK, ICON_CHECK, ICON_SPARKLE, ICON_CLOCK, ICON_SNOW,
+       ICON_ARROW_R, ICON_SWAP };
 void ui_icon(int icon, float x, float y, float size, Color c);
 
 /* 押したか */

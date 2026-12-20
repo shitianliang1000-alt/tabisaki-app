@@ -7,6 +7,8 @@
 UI ui;
 
 static SDL_Texture *circle_tex;   /* ふちをなめらかにした白い円（角・丸に使う） */
+static SDL_Texture *glow_tex;     /* 中心から外へ消える白い円（光・影に使う） */
+static SDL_Texture *inv_tex;      /* 円の外側だけ白い四角（角を丸く切り抜く） */
 #define CIRCLE_PX 256
 
 static SDL_FColor fcol(Color c) {
@@ -33,6 +35,30 @@ static void make_circle(void) {
     SDL_UpdateTexture(circle_tex, NULL, px, CIRCLE_PX * 4);
     SDL_SetTextureBlendMode(circle_tex, SDL_BLENDMODE_BLEND);
     SDL_SetTextureScaleMode(circle_tex, SDL_SCALEMODE_LINEAR);
+
+    /* 角の切り抜き: 円の外側だけを不透明に（ふちは円と同じ割合でなめらかに） */
+    for (int i = 0; i < CIRCLE_PX * CIRCLE_PX; i++) {
+        Uint32 a = px[i] >> 24;
+        px[i] = 0x00FFFFFFu | ((255u - a) << 24);
+    }
+    inv_tex = SDL_CreateTexture(ui.r, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, CIRCLE_PX, CIRCLE_PX);
+    SDL_UpdateTexture(inv_tex, NULL, px, CIRCLE_PX * 4);
+    SDL_SetTextureBlendMode(inv_tex, SDL_BLENDMODE_BLEND);
+    SDL_SetTextureScaleMode(inv_tex, SDL_SCALEMODE_LINEAR);
+
+    /* 光: 中心からの距離で 2 乗に消える（ガウスに近い形） */
+    for (int y = 0; y < CIRCLE_PX; y++)
+        for (int x = 0; x < CIRCLE_PX; x++) {
+            float fx = ((float)x + 0.5f) / r - 1.0f, fy = ((float)y + 0.5f) / r - 1.0f;
+            float d = 1.0f - (fx * fx + fy * fy);
+            if (d < 0) d = 0;
+            Uint32 a = (Uint32)(d * d * 255.0f);
+            px[y * CIRCLE_PX + x] = 0x00FFFFFFu | (a << 24);
+        }
+    glow_tex = SDL_CreateTexture(ui.r, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, CIRCLE_PX, CIRCLE_PX);
+    SDL_UpdateTexture(glow_tex, NULL, px, CIRCLE_PX * 4);
+    SDL_SetTextureBlendMode(glow_tex, SDL_BLENDMODE_BLEND);
+    SDL_SetTextureScaleMode(glow_tex, SDL_SCALEMODE_LINEAR);
 }
 
 void ui_init(SDL_Window *w, SDL_Renderer *r) {
@@ -221,6 +247,113 @@ static void ui_fan(const float *pts, int n, float cx, float cy, Color c) {
     SDL_RenderGeometry(ui.r, NULL, v, n + 1, idx, n * 3);
 }
 
+void ui_poly(const float *pts, int n, Color c) {
+    if (n < 3) return;
+    float cx = 0, cy = 0;
+    for (int i = 0; i < n; i++) { cx += pts[i * 2]; cy += pts[i * 2 + 1]; }
+    ui_fan(pts, n, cx / (float)n, cy / (float)n, c);
+}
+
+void ui_vgradient(float x, float y, float w, float h, Color top, Color bottom) {
+    if (w <= 0 || h <= 0) return;
+    SDL_FColor a = fcol(top), b = fcol(bottom);
+    SDL_Vertex v[4] = {
+        {{px(x), px(y)}, a, {0, 0}}, {{px(x + w), px(y)}, a, {0, 0}},
+        {{px(x + w), px(y + h)}, b, {0, 0}}, {{px(x), px(y + h)}, b, {0, 0}},
+    };
+    int idx[6] = {0, 1, 2, 0, 2, 3};
+    SDL_RenderGeometry(ui.r, NULL, v, 4, idx, 6);
+}
+
+void ui_hgradient(float x, float y, float w, float h, Color l, Color rr) {
+    if (w <= 0 || h <= 0) return;
+    SDL_FColor a = fcol(l), b = fcol(rr);
+    SDL_Vertex v[4] = {
+        {{px(x), px(y)}, a, {0, 0}}, {{px(x + w), px(y)}, b, {0, 0}},
+        {{px(x + w), px(y + h)}, b, {0, 0}}, {{px(x), px(y + h)}, a, {0, 0}},
+    };
+    int idx[6] = {0, 1, 2, 0, 2, 3};
+    SDL_RenderGeometry(ui.r, NULL, v, 4, idx, 6);
+}
+
+void ui_ridge(const float *ys, int n, float x0, float w, float bottom, Color c) {
+    enum { MAXN = 96 };
+    if (n < 2) return;
+    if (n > MAXN) n = MAXN;
+    SDL_Vertex v[MAXN * 2];
+    int idx[(MAXN - 1) * 6];
+    SDL_FColor fc = fcol(c);
+    for (int i = 0; i < n; i++) {
+        float x = x0 + w * (float)i / (float)(n - 1);
+        v[i * 2] = (SDL_Vertex){{px(x), px(ys[i])}, fc, {0, 0}};
+        v[i * 2 + 1] = (SDL_Vertex){{px(x), px(bottom)}, fc, {0, 0}};
+    }
+    for (int i = 0; i < n - 1; i++) {
+        int a = i * 2, *p = &idx[i * 6];
+        p[0] = a; p[1] = a + 1; p[2] = a + 2; p[3] = a + 1; p[4] = a + 3; p[5] = a + 2;
+    }
+    SDL_RenderGeometry(ui.r, NULL, v, n * 2, idx, (n - 1) * 6);
+}
+
+void ui_glow(float cx, float cy, float r, Color c) {
+    if (r <= 0 || c.a == 0) return;
+    SDL_SetTextureColorMod(glow_tex, c.r, c.g, c.b);
+    SDL_SetTextureAlphaMod(glow_tex, c.a);
+    SDL_FRect dst = {px(cx - r), px(cy - r), px(2 * r), px(2 * r)};
+    SDL_RenderTexture(ui.r, glow_tex, NULL, &dst);
+}
+
+void ui_soft_shadow(float x, float y, float w, float h, float blur, Color c) {
+    /* 9 分割: 角は光の円の 4 分の 1、辺は光の断面を引きのばし、まん中は塗るだけ */
+    if (blur < 1) blur = 1;
+    float b2 = blur * 2;
+    float X0 = x - blur, Y0 = y - blur, X1 = x + w + blur, Y1 = y + h + blur;
+    float iw = (X1 - X0) - 2 * b2, ih = (Y1 - Y0) - 2 * b2;
+    if (iw < 0 || ih < 0) { ui_glow(x + w / 2, y + h / 2, (w > h ? w : h) / 2 + blur, c); return; }
+    SDL_SetTextureColorMod(glow_tex, c.r, c.g, c.b);
+    SDL_SetTextureAlphaMod(glow_tex, c.a);
+    const float H = CIRCLE_PX / 2.0f;
+    SDL_FRect src[8] = {{0, 0, H, H}, {H, 0, H, H}, {0, H, H, H}, {H, H, H, H},
+                        {H - 8, 0, 16, H}, {H - 8, H, 16, H}, {0, H - 8, H, 16}, {H, H - 8, H, 16}};
+    /* 継ぎ目に隙間や重なりが出ないよう、境目を画素にそろえる */
+    float ax = SDL_roundf(px(X0)), bx = SDL_roundf(px(X0 + b2)), cx = SDL_roundf(px(X1 - b2)), dx = SDL_roundf(px(X1));
+    float ay = SDL_roundf(px(Y0)), by = SDL_roundf(px(Y0 + b2)), cy = SDL_roundf(px(Y1 - b2)), dy = SDL_roundf(px(Y1));
+    SDL_FRect dst[8] = {{ax, ay, bx - ax, by - ay}, {cx, ay, dx - cx, by - ay},
+                        {ax, cy, bx - ax, dy - cy}, {cx, cy, dx - cx, dy - cy},
+                        {bx, ay, cx - bx, by - ay}, {bx, cy, cx - bx, dy - cy},
+                        {ax, by, bx - ax, cy - by}, {cx, by, dx - cx, cy - by}};
+    for (int i = 0; i < 8; i++) SDL_RenderTexture(ui.r, glow_tex, &src[i], &dst[i]);
+    set_color(c);
+    SDL_FRect mid = {bx, by, cx - bx, cy - by};
+    SDL_RenderFillRect(ui.r, &mid);
+}
+
+void ui_round_mask(float x, float y, float w, float h, float r, Color under) {
+    if (r > w / 2) r = w / 2;
+    if (r > h / 2) r = h / 2;
+    if (r <= 0.5f) return;
+    float X0 = SDL_roundf(px(x)), Y0 = SDL_roundf(px(y));
+    float X1 = SDL_roundf(px(x + w)), Y1 = SDL_roundf(px(y + h));
+    float R = SDL_roundf(px(r));
+    SDL_SetTextureColorMod(inv_tex, under.r, under.g, under.b);
+    SDL_SetTextureAlphaMod(inv_tex, under.a);
+    const float H = CIRCLE_PX / 2.0f;
+    SDL_FRect src[4] = {{0, 0, H, H}, {H, 0, H, H}, {0, H, H, H}, {H, H, H, H}};
+    SDL_FRect dst[4] = {{X0, Y0, R, R}, {X1 - R, Y0, R, R}, {X0, Y1 - R, R, R}, {X1 - R, Y1 - R, R, R}};
+    for (int i = 0; i < 4; i++) SDL_RenderTexture(ui.r, inv_tex, &src[i], &dst[i]);
+}
+
+void ui_clip(float x, float y, float w, float h) {
+    /* ui_rrect と同じく画素にそろえる（ふちに 1 画素はみ出さないように） */
+    int X0 = (int)SDL_roundf(px(x)), Y0 = (int)SDL_roundf(px(y));
+    SDL_Rect rc = {X0, Y0, (int)SDL_roundf(px(x + w)) - X0, (int)SDL_roundf(px(y + h)) - Y0};
+    if (rc.w < 0) rc.w = 0;
+    if (rc.h < 0) rc.h = 0;
+    SDL_SetRenderClipRect(ui.r, &rc);
+}
+
+void ui_clip_end(void) { SDL_SetRenderClipRect(ui.r, NULL); }
+
 void ui_hairline(float x, float y, float w, Color c) {
     set_color(c);
     float t = ui.scale >= 2.5f ? 1.0f : 1.0f;
@@ -323,6 +456,33 @@ void ui_icon(int icon, float x, float y, float s, Color c) {
         ui_fan(pts, 8, P(0.5f, 0.5f), c);
         break;
     }
+    case ICON_SNOW:
+        /* 雪の結晶: 3 本の線と、先の小さな枝 */
+        for (int i = 0; i < 3; i++) {
+            float a = (float)i * 1.0471976f + 1.5707963f, ca = cosf(a) * 0.40f, sa = sinf(a) * 0.40f;
+            ui_line(P(0.5f - ca, 0.5f - sa), P(0.5f + ca, 0.5f + sa), t, c);
+            for (int k = -1; k <= 1; k += 2) {
+                float bx = 0.5f + ca * 0.62f * (float)k, by = 0.5f + sa * 0.62f * (float)k;
+                float b1 = a + 0.7f * (float)k, b2 = a - 0.7f * (float)k;
+                ui_line(P(bx, by), P(bx + cosf(b1) * 0.14f * (float)k, by + sinf(b1) * 0.14f * (float)k), t * 0.8f, c);
+                ui_line(P(bx, by), P(bx + cosf(b2) * 0.14f * (float)k, by + sinf(b2) * 0.14f * (float)k), t * 0.8f, c);
+            }
+        }
+        break;
+    case ICON_ARROW_R:
+        ui_line(P(0.16f, 0.50f), P(0.80f, 0.50f), t * 1.2f, c);
+        ui_line(P(0.56f, 0.26f), P(0.82f, 0.50f), t * 1.2f, c);
+        ui_line(P(0.82f, 0.50f), P(0.56f, 0.74f), t * 1.2f, c);
+        break;
+    case ICON_SWAP:
+        /* 上下の矢印（押すと切り替わる、の目印） */
+        ui_line(P(0.36f, 0.20f), P(0.36f, 0.80f), t, c);
+        ui_line(P(0.36f, 0.20f), P(0.20f, 0.38f), t, c);
+        ui_line(P(0.36f, 0.20f), P(0.52f, 0.38f), t, c);
+        ui_line(P(0.64f, 0.80f), P(0.64f, 0.20f), t, c);
+        ui_line(P(0.64f, 0.80f), P(0.48f, 0.62f), t, c);
+        ui_line(P(0.64f, 0.80f), P(0.80f, 0.62f), t, c);
+        break;
     case ICON_CLOCK:
         ui_ring(P(0.5f, 0.5f), s * 0.38f, t, c);
         ui_line(P(0.5f, 0.5f), P(0.5f, 0.26f), t, c);
