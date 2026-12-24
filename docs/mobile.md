@@ -97,3 +97,8 @@ PWA は今後も残します（ホーム画面に置けば、ほぼ同じに使�
 2. 公開用の鍵を作って、`assembleRelease`（Google Play は `bundleRelease` の `.aab`）で組む。鍵はリポジトリに入れない。
 3. 収録の再配布の条件（[data-licenses.md](data-licenses.md)）を片づける。アプリは収録をまるごと配るので、Web より条件が厳しくなります。
 4. プライバシーポリシー（位置は端末の中だけ、の一文を含む）をストアに書く。
+
+## C 言語で書いた版（`app-c/`）
+
+Web 版を包む Capacitor 版とは別に、画面から行き先の選びかたまで C で書いたアプリ（SDL3 使用、`jp.tabisaki.app.c`）もあります。
+通信せず端末の中だけで動き、apk は Gradle なしの `app-c/android/build.sh` で作れます。くわしくは [app-c/README.md](../app-c/README.md)。
